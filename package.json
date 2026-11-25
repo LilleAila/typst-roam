@@ -1,0 +1,24 @@
+{
+  "name": "typst-roam",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check",
+    "dev:backend": "bun src",
+    "dev:frontend": "vite dev"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "latest",
+    "prettier": "^3.10.1",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.59.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
