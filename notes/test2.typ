@@ -1,4 +1,12 @@
-#set page(paper: "a4", margin: 1em)
+#import "preamble.typ": *
+#show: note-document.with((
+  id: "test2",
+  title: "Test note",
+  author: "Olai Solsvik",
+  date: "2026-11-30",
+  lang: "nb",
+  aliases: (),
+))
 
 = Test2
 

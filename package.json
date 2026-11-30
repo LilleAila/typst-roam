@@ -25,6 +25,7 @@
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
     "@myriaddreamin/typst-ts-renderer": "^0.7.0",
     "@myriaddreamin/typst.ts": "^0.7.0",
-    "path-to-regexp": "^9.0.0"
+    "path-to-regexp": "^9.0.0",
+    "svelte-spa-router": "^5.1.1"
   }
 }
