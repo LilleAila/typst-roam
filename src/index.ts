@@ -1,4 +1,5 @@
-import { join, resolve } from "node:path";
+import { watch } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { match } from "path-to-regexp";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 
@@ -11,6 +12,50 @@ const compiler = NodeCompiler.create({
 });
 
 const validNoteId = /^[a-zA-Z0-9]+$/;
+
+type NoteUpdateEvent = {
+  id: string;
+  updatedAt: number;
+};
+
+const sseClients = new Set<ReadableStreamDefaultController<Uint8Array>>();
+const encoder = new TextEncoder();
+
+function broadcastNoteUpdate(payload: NoteUpdateEvent) {
+  const message = encoder.encode(
+    `event: note-updated\ndata: ${JSON.stringify(payload)}\n\n`,
+  );
+
+  for (const controller of sseClients) {
+    try {
+      controller.enqueue(message);
+    } catch {
+      sseClients.delete(controller);
+    }
+  }
+}
+
+const pendingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+watch(NOTES_DIR, { recursive: true }, (_eventType, filename) => {
+  if (!filename) return;
+  const base = basename(filename.toString());
+  if (!base.endsWith(".typ")) return;
+  const id = base.replace(".typ", "");
+  if (!validNoteId.test(id)) return;
+
+  const oldTimer = pendingTimers.get(id);
+  if (oldTimer) clearTimeout(oldTimer);
+
+  pendingTimers.set(
+    id,
+    setTimeout(() => {
+      pendingTimers.delete(id);
+      compiler.evictCache(10);
+      broadcastNoteUpdate({ id, updatedAt: Date.now() });
+    }, 75),
+  );
+});
 
 function formatError(err: unknown): string {
   if (err instanceof Error) {
@@ -41,6 +86,38 @@ const routes: Record<string, RouteHandler> = {
     new Response(Bun.file(rendererWasmPath), {
       headers: { "Content-Type": "application/wasm" },
     }),
+
+  "GET /api/events": (req) => {
+    let streamController: ReadableStreamDefaultController<Uint8Array> | null =
+      null;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        streamController = controller;
+        sseClients.add(controller);
+        controller.enqueue(encoder.encode(": connected\n\n"));
+
+        req.signal.addEventListener("abort", () => {
+          sseClients.delete(controller);
+          try {
+            controller.close();
+          } catch {}
+        });
+      },
+      cancel() {
+        if (streamController) {
+          sseClients.delete(streamController);
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  },
 
   "GET /api/notes/:id": async (_req, _server, params) => {
     const id = params.id ?? "";

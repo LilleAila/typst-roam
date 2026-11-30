@@ -48,8 +48,8 @@
     }
   }
 
-  async function fetchNote(id: string) {
-    loading = true;
+  async function fetchNote(id: string, doLoading = false) {
+    if (doLoading) loading = true;
 
     const renderer = await getRenderer();
     const res = await fetch(`/api/notes/${id}/vector`, {
@@ -73,7 +73,21 @@
   }
 
   $effect(() => {
-    fetchNote(noteId);
+    fetchNote(noteId, true);
+
+    const source = new EventSource("/api/events");
+    const onNoteUpdated = (event: MessageEvent<string>) => {
+      try {
+        const data = JSON.parse(event.data) as { id?: string };
+        if (data.id == noteId) fetchNote(noteId);
+      } catch {}
+    };
+    source.addEventListener("note-updated", onNoteUpdated);
+
+    return () => {
+      source.removeEventListener("note-updated", onNoteUpdated);
+      source.close();
+    };
   });
 </script>
 
