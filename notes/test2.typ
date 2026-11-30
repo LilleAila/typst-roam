@@ -19,3 +19,5 @@ abcdef
 oi næmmen det fungerer jo
 
 #lorem(100)
+
+yooo live updates som ikke dør hele tiden

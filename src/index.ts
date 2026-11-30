@@ -22,6 +22,7 @@ const sseClients = new Set<ReadableStreamDefaultController<Uint8Array>>();
 const encoder = new TextEncoder();
 
 function broadcastNoteUpdate(payload: NoteUpdateEvent) {
+  console.log("Broadcasting note update");
   const message = encoder.encode(
     `event: note-updated\ndata: ${JSON.stringify(payload)}\n\n`,
   );
@@ -194,6 +195,7 @@ const routes: Record<string, RouteHandler> = {
 
 Bun.serve({
   port: PORT,
+  idleTimeout: 120,
   async fetch(req, server) {
     const url = new URL(req.url);
 
