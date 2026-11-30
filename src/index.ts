@@ -90,18 +90,35 @@ const routes: Record<string, RouteHandler> = {
   "GET /api/events": (req) => {
     let streamController: ReadableStreamDefaultController<Uint8Array> | null =
       null;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let closed = false;
+
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      if (heartbeat) clearInterval(heartbeat);
+      if (streamController) sseClients.delete(streamController);
+      try {
+        streamController?.close();
+      } catch {}
+    };
+
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         streamController = controller;
         sseClients.add(controller);
         controller.enqueue(encoder.encode(": connected\n\n"));
 
-        req.signal.addEventListener("abort", () => {
-          sseClients.delete(controller);
+        heartbeat = setInterval(() => {
+          if (closed) return;
           try {
-            controller.close();
-          } catch {}
-        });
+            controller.enqueue(encoder.encode(": ping\n\n"));
+          } catch {
+            cleanup();
+          }
+        }, 15_000); // ping every 15s
+
+        req.signal.addEventListener("abort", cleanup);
       },
       cancel() {
         if (streamController) {

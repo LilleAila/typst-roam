@@ -72,22 +72,44 @@
     loading = false;
   }
 
-  $effect(() => {
-    fetchNote(noteId, true);
+  onMount(() => {
+    let source: EventSource | null = null;
+    let closed = false;
 
-    const source = new EventSource("/api/events");
-    const onNoteUpdated = (event: MessageEvent<string>) => {
-      try {
-        const data = JSON.parse(event.data) as { id?: string };
-        if (data.id == noteId) fetchNote(noteId);
-      } catch {}
+    const connectSse = () => {
+      if (closed) return;
+      source?.close();
+      source = new EventSource("/api/events");
+      const onNoteUpdated = (event: MessageEvent<string>) => {
+        try {
+          const data = JSON.parse(event.data) as { id?: string };
+          if (data.id == noteId) fetchNote(noteId);
+        } catch {}
+      };
+      source.addEventListener("note-updated", onNoteUpdated);
     };
-    source.addEventListener("note-updated", onNoteUpdated);
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState == "visible") {
+        if (!source || source.readyState == EventSource.CLOSED) connectSse();
+        fetchNote(noteId, false);
+      }
+    };
+
+    connectSse();
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+    window.addEventListener("focus", onVisibilityOrFocus);
 
     return () => {
-      source.removeEventListener("note-updated", onNoteUpdated);
-      source.close();
+      closed = true;
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      source?.close();
     };
+  });
+
+  $effect(() => {
+    fetchNote(noteId, true);
   });
 </script>
 
