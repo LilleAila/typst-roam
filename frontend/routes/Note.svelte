@@ -133,7 +133,9 @@
 </script>
 
 <div class="navbar bg-base-100 shadow-sm p-4">
-  <div class="navbar-start">Typst-roam</div>
+  <div class="navbar-start">
+    <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
+  </div>
   <div class="navbar-center">
     <label class="input w-100">
       <input type="search" required placeholder="Search..." />
