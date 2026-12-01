@@ -9,3 +9,4 @@ This is an attempt at creating zettelkasten a workflow similar to [org-roam](htt
 - [ ] index note metadata and links to database
 - [x] make a frontend for this
 - [ ] add more zettel related features to frontend
+- [ ] vim plugin to search and insert links
