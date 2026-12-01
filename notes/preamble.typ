@@ -18,54 +18,35 @@
 #let pm = sym.plus.minus
 #let ans(x) = math.underline(math.underline(x))
 
-#let note-document(meta, body) = [
-  #let title = meta.at("title", default: "Untitled")
-  #let author = meta.at("author", default: "")
-  #let date = meta.at("date", default: "")
-  #let lang = meta.at("lang", default: "en")
+#let note-document(meta, body) = {
+  let title = meta.at("title", default: "Untitled")
+  let author = meta.at("author", default: "")
+  let date = meta.at("date", default: "")
+  let lang = meta.at("lang", default: "en")
 
-  #let preview = sys.inputs.at("preview", default: "") == "1"
+  let preview = sys.inputs.at("preview", default: "") == "1"
 
-  #set text(
+  set text(
     font: "DejaVu Sans",
     size: 9pt,
     lang: "nb",
   )
 
-  #set par(spacing: 2.0em, leading: 0.8em)
-  #show heading: set block(below: 1.2em)
-  #show bibliography: set par(spacing: 1.4em)
+  set par(spacing: 2.0em, leading: 0.8em)
+  show heading: set block(below: 1.2em)
+  show bibliography: set par(spacing: 1.4em)
 
-  #set page(
+  set page(
     paper: "a4",
     fill: rgb("#ffffff"),
-    margin: (top: 4cm, bottom: 4cm, left: 1.5cm, right: 1.5cm),
     columns: 1,
-    header: {
-      grid(
-        columns: (1fr, auto),
-        [
-          #title
-          #if preview [(preview)]
-        ],
-        align(right)[#author],
-      )
-      line(length: 100%)
-    },
-    footer: context {
-      line(length: 100%)
-      grid(
-        columns: (1fr, auto),
-        [#date], align(right)[#counter(page).display("1/1", both: true)],
-      )
-    },
   )
 
-  #show link: x => underline(text(fill: blue, x))
-  #show cite: set text(fill: rgb("#666666"), size: 8pt)
+  show link: x => underline(text(fill: blue, x))
+  show cite: set text(fill: rgb("#666666"), size: 8pt)
 
-  #show raw: set text(font: "JetBrainsMono NF")
-  #show raw.where(block: true): x => block(
+  show raw: set text(font: "JetBrainsMono NF")
+  show raw.where(block: true): x => block(
     fill: luma(245),
     stroke: 1pt + luma(200),
     inset: 10pt,
@@ -81,12 +62,11 @@
       x
     },
   )
-  #show raw.where(block: false): x => (
+  show raw.where(block: false): x => (
     text(weight: "bold", fill: rgb("#b31d28"), x)
   )
 
-
-  #let content = [
+  let content = [
     #align(center)[
       #stack(
         spacing: 1.5em,
@@ -99,7 +79,42 @@
     #body
   ]
 
-  #metadata(meta) <note-meta>
+  let meta-tag = [
+    #metadata(meta) <note-meta>
+  ]
 
-  #content
-]
+  if preview {
+    set page(
+      height: auto,
+      margin: 1cm,
+    )
+
+    meta-tag
+    content
+  } else {
+    set page(
+      margin: (top: 4cm, bottom: 4cm, left: 1.5cm, right: 1.5cm),
+      header: {
+        grid(
+          columns: (1fr, auto),
+          [
+            #title
+            #if preview [(preview)]
+          ],
+          align(right)[#author],
+        )
+        line(length: 100%)
+      },
+      footer: context {
+        line(length: 100%)
+        grid(
+          columns: (1fr, auto),
+          [#date], align(right)[#counter(page).display("1/1", both: true)],
+        )
+      },
+    )
+
+    meta-tag
+    content
+  }
+}

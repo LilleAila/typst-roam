@@ -8,7 +8,7 @@ const PORT = 8765;
 
 const compiler = NodeCompiler.create({
   workspace: NOTES_DIR,
-  inputs: { preview: "1" },
+  // inputs: { preview: "1" },
 });
 
 const validNoteId = /^[a-zA-Z0-9]+$/;
@@ -157,7 +157,10 @@ const routes: Record<string, RouteHandler> = {
     });
   },
 
-  "GET /api/notes/:id/vector": async (_req, _server, params) => {
+  "GET /api/notes/:id/vector": async (req, _server, params) => {
+    const previewFlag = new URL(req.url).searchParams.get("preview");
+    const preview = previewFlag ? previewFlag.trim() == "true" : false;
+
     const id = params.id ?? "";
     if (!validNoteId.test(id))
       return new Response("Invalid note ID", { status: 400 });
@@ -173,6 +176,7 @@ const routes: Record<string, RouteHandler> = {
       compiler.evictCache(10);
       const vectorBytes = compiler.vector({
         mainFilePath: filePath,
+        inputs: { preview: preview ? "1" : "0" },
       }) as unknown as Uint8Array;
 
       return new Response(vectorBytes, {

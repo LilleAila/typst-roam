@@ -2,7 +2,7 @@
   import { createTypstRenderer } from "@myriaddreamin/typst.ts";
   import { onMount } from "svelte";
   import { formatDateTime } from "../lib";
-  import { Download } from "@lucide/svelte";
+  import { Download, Search } from "@lucide/svelte";
 
   interface Props {
     params: { id: string };
@@ -71,7 +71,7 @@
     await fetchNoteMeta(id);
 
     const renderer = await getRenderer();
-    const res = await fetch(meta.vectorUrl, {
+    const res = await fetch(`${meta.vectorUrl}`, {
       cache: "no-store",
     });
     const vectorData = new Uint8Array(await res.arrayBuffer());
@@ -133,16 +133,21 @@
 </script>
 
 <div class="navbar bg-base-100 shadow-sm p-4">
-  <div class="flex-1">Typst-roam</div>
-  <div class="flex-none flex flex-row gap-4 items-center">
+  <div class="navbar-start">Typst-roam</div>
+  <div class="navbar-center">
+    <label class="input w-100">
+      <input type="search" required placeholder="Search..." />
+    </label>
+  </div>
+  <div class="navbar-end flex flex-row gap-4 items-center">
     <label class="flex flex-row gap-2 items-center h-full cursor-pointer">
       <input type="checkbox" class="checkbox" />
-      <span>Preview</span>
+      <span>Print-layout</span>
     </label>
 
-    <select class="select">
-      <option disabled selected>Choose a color scheme</option>
-      <option>Default Light</option>
+    <select class="select w-auto">
+      <option disabled>Choose a color scheme</option>
+      <option selected>Default Light</option>
       <option>Gruvbox Dark</option>
     </select>
   </div>
