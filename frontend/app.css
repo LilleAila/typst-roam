@@ -1,2 +1,23 @@
 @import "tailwindcss";
+/* @plugin "daisyui"; */
+@plugin "daisyui" {
+  themes: light --default;
+}
+
 @source ".";
+
+/* @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *)); */
+
+@tailwind utilities;
+
+@layer base {
+  h1 {
+    @apply text-4xl font-extrabold tracking-tight;
+  }
+  h2 {
+    @apply text-2xl font-bold;
+  }
+  h3 {
+    @apply text-xl font-semibold;
+  }
+}

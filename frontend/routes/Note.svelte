@@ -1,6 +1,8 @@
 <script lang="ts">
   import { createTypstRenderer } from "@myriaddreamin/typst.ts";
   import { onMount } from "svelte";
+  import { formatDateTime } from "../lib";
+  import { Download } from "@lucide/svelte";
 
   interface Props {
     params: { id: string };
@@ -8,8 +10,17 @@
   let { params }: Props = $props();
   const noteId = $derived(params.id);
 
+  interface NoteMeta {
+    id: string;
+    vectorUrl: string;
+    size: number;
+    mtimeMs: number;
+    birthtimeMs: number;
+  }
+
   let previewContainer: HTMLDivElement;
   let loading = $state(true);
+  let meta = $state<NoteMeta>({} as NoteMeta);
 
   // Re-use the same renderer when switching notes
   let rendererPromise: Promise<ReturnType<typeof createTypstRenderer>> | null =
@@ -48,11 +59,19 @@
     }
   }
 
+  async function fetchNoteMeta(id: string) {
+    const response = await fetch(`/api/notes/${id}`);
+    const result = await response.json();
+    meta = result as NoteMeta;
+  }
+
   async function fetchNote(id: string, doLoading = false) {
     if (doLoading) loading = true;
 
+    await fetchNoteMeta(id);
+
     const renderer = await getRenderer();
-    const res = await fetch(`/api/notes/${id}/vector`, {
+    const res = await fetch(meta.vectorUrl, {
       cache: "no-store",
     });
     const vectorData = new Uint8Array(await res.arrayBuffer());
@@ -113,10 +132,38 @@
   });
 </script>
 
+<div class="navbar bg-base-100 shadow-sm p-4">
+  <div class="flex-1">Typst-roam</div>
+  <div class="flex-none flex flex-row gap-4 items-center">
+    <label class="flex flex-row gap-2 items-center h-full cursor-pointer">
+      <input type="checkbox" class="checkbox" />
+      <span>Preview</span>
+    </label>
+
+    <select class="select">
+      <option disabled selected>Choose a color scheme</option>
+      <option>Default Light</option>
+      <option>Gruvbox Dark</option>
+    </select>
+  </div>
+</div>
+
 <div>
   {#if loading}
     <span>Loading...</span>
   {/if}
+
+  <div
+    class="p-4 flex flex-row gap-12 justify-center items-center mb-4 sticky top-0 bg-base-100"
+  >
+    <span class="text-base-content/70">ID: {meta.id}</span>
+
+    <span>{formatDateTime(new Date(meta.mtimeMs))}</span>
+
+    <div class="tooltip tooltip-bottom" data-tip="Download PDF">
+      <button class="btn btn-soft btn-primary"><Download /> PDF</button>
+    </div>
+  </div>
 
   <div class="flex justify-center" class:hidden={loading}>
     <div

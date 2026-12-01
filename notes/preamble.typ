@@ -38,6 +38,7 @@
 
   #set page(
     paper: "a4",
+    fill: rgb("#ffffff"),
     margin: (top: 4cm, bottom: 4cm, left: 1.5cm, right: 1.5cm),
     columns: 1,
     header: {

@@ -12,6 +12,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "latest",
+    "daisyui": "^5.8.3",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.59.2",
@@ -22,6 +23,7 @@
     "typescript": "^7"
   },
   "dependencies": {
+    "@lucide/svelte": "^1.85.0",
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
     "@myriaddreamin/typst-ts-renderer": "^0.7.0",
     "@myriaddreamin/typst.ts": "^0.7.0",
