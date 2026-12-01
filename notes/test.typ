@@ -18,7 +18,7 @@ abcdef
 
 == test123
 
-#lorem(10000)
+#lorem(200)
 
 = omg
 
