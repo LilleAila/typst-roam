@@ -43,7 +43,7 @@
     lang: lang,
   )
 
-  set par(spacing: 2.0em, leading: 0.8em)
+  set par(spacing: 2.0em, leading: 0.75em)
   show heading: set block(below: 1.2em)
   show bibliography: set par(spacing: 1.4em)
 
@@ -64,11 +64,13 @@
   }
   show ref: it => {
     let el = it.element
-    if el != none and el.func() == heading {
+    if el.func() == heading {
       let num = if el.numbering != none {
         numbering(el.numbering, ..counter(heading).at(el.location())) + " "
       }
       link(el.location(), strong(num + el.body))
+    } else if el.func() == figure {
+      strong(it)
     } else {
       it
     }
