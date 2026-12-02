@@ -8,13 +8,13 @@
   aliases: ("foo", "bar"),
 ))
 
-#context [
-  #text.lang
-]
+#set heading(numbering: "1.")
 
 = Hello, World!
 
 #link("typst-note://test2")[Test 2!]
+
+Se der: @test-heading
 
 #note[
   hello, world
@@ -49,3 +49,12 @@ print(df["abc"].value_counts())
 #lorem(100)
 
 #lorem(400)
+
+== Dette er en heading? <test-heading>
+
+Meg: @fig-pfp
+
+#figure(
+  image("pfp.png", height: 10cm),
+  caption: [oioi det er jo liderali meg],
+) <fig-pfp>

@@ -53,7 +53,16 @@
     columns: 1,
   )
 
-  show link: x => underline(text(fill: blue, x))
+  show link: it => {
+    if type(it.dest) == str {
+      // External links
+      underline(text(fill: blue, it))
+    } else {
+      // Local links
+      strong(it)
+    }
+  }
+  show ref: strong
   show cite: set text(fill: rgb("#666666"), size: 8pt)
 
   show raw: set text(font: "JetBrainsMono NF")
