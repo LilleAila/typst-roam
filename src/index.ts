@@ -239,7 +239,7 @@ const routes: Record<string, RouteHandler> = {
 
     return Response.json({
       id,
-      vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector`,
+      vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector?preview=${preview}`,
       size: stat?.size ?? 0,
       mtimeMs: stat?.mtimeMs ?? 0,
       birthtimeMs: stat?.birthtimeMs ?? 0,

@@ -24,6 +24,7 @@
   }
 
   let previewContainer: HTMLDivElement;
+  let headerElement: HTMLDivElement;
   let loading = $state(true);
   let meta = $state<NoteMeta>({} as NoteMeta);
 
@@ -35,6 +36,11 @@
       }
     }
     return map;
+  }
+
+  function getHeaderOffset(extraGap = 12): number {
+    const rect = headerElement.getBoundingClientRect();
+    return Math.max(0, rect.height) + extraGap;
   }
 
   function scrollToTarget(target: QueriedTarget, container: HTMLElement) {
@@ -56,7 +62,7 @@
         ? target.y * scaleY
         : ((target.page - 1) * getPageHeightPt(svg) + target.y) * scaleY;
 
-    const absoluteTop = rect.top + window.scrollY + y;
+    const absoluteTop = rect.top + window.scrollY + y - getHeaderOffset();
 
     window.scrollTo({
       top: Math.max(0, absoluteTop),
@@ -224,7 +230,7 @@
     await fetchNoteMeta(id, view);
 
     const renderer = await getRenderer();
-    const res = await fetch(`${meta.vectorUrl}?preview=${!view.printLayout}`, {
+    const res = await fetch(meta.vectorUrl, {
       cache: "no-store",
     });
     const vectorData = new Uint8Array(await res.arrayBuffer());
@@ -294,7 +300,8 @@
   {/if}
 
   <div
-    class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md"
+    class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md z-10"
+    bind:this={headerElement}
   >
     <span class="text-base-content/70">ID: {meta.id}</span>
 
