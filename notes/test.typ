@@ -10,14 +10,14 @@
 
 #set heading(numbering: "1.")
 
-= Hello, World!
+= Hello, World! <start>
 
 #link("typst-note://test2")[Test 2!]
 
 Se der: @test-heading
 
 #note[
-  hello, world
+  hello world
 ]
 
 #lorem(100)
@@ -58,3 +58,7 @@ Meg: @fig-pfp
   image("pfp.png", height: 10cm),
   caption: [oioi det er jo liderali meg],
 ) <fig-pfp>
+
+@start
+
+#lorem(500)

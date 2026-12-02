@@ -4,6 +4,7 @@
   import { formatDateTime } from "../lib";
   import { viewConfig, type ViewConfig } from "../lib/config.svelte.ts";
   import { Download } from "@lucide/svelte";
+  import type { QueriedRef, QueriedTarget } from "../../shared/types.ts";
 
   interface Props {
     params: { id: string };
@@ -17,11 +18,94 @@
     size: number;
     mtimeMs: number;
     birthtimeMs: number;
+    targets: QueriedTarget[];
+    refs: QueriedRef[];
   }
 
   let previewContainer: HTMLDivElement;
   let loading = $state(true);
   let meta = $state<NoteMeta>({} as NoteMeta);
+
+  function getTargetMap(targets: QueriedTarget[]): Map<string, QueriedTarget> {
+    const map = new Map<string, QueriedTarget>();
+    for (const t of targets) {
+      if (t.label && t.page != null && t.y != null) {
+        map.set(t.label, t);
+      }
+    }
+    return map;
+  }
+
+  function scrollToTarget(target: QueriedTarget, container: HTMLElement) {
+    if (target.page == null || target.y == null) return;
+
+    const svgs = Array.from(container.querySelectorAll<SVGSVGElement>("svg"));
+    if (svgs.length == 0) return;
+
+    const pageIndex = Math.max(0, Math.min(svgs.length - 1, target.page - 1));
+    const svg = svgs[pageIndex]!;
+
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox?.baseVal;
+    const pageCount = svgs.length > 1 ? 1 : Math.max(1, target.page);
+    const vbHeight = vb && vb.height > 0 ? vb.height : rect.height;
+    const scaleY = rect.height / vbHeight;
+
+    const y =
+      svgs.length > 1
+        ? target.y * scaleY
+        : ((target.page - 1) * (vbHeight / pageCount) + target.y) * scaleY;
+
+    const absoluteTop = rect.top + window.scrollY + y;
+
+    window.scrollTo({
+      top: Math.max(0, absoluteTop),
+      behavior: "smooth",
+    });
+  }
+
+  function resolveClickedTarget(
+    anchor: SVGAElement | HTMLAnchorElement,
+    event: MouseEvent,
+    container: HTMLElement,
+    targetMap: Map<string, QueriedTarget>,
+  ): QueriedTarget | null {
+    const svg =
+      anchor instanceof SVGAElement
+        ? anchor.ownerSVGElement
+        : container.querySelector("svg");
+    if (!svg) return null;
+
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox?.baseVal;
+    const scaleX = vb && vb.width > 0 ? vb.width / rect.width : 1;
+    const scaleY = vb && vb.height > 0 ? vb.height / rect.height : 1;
+    const clickXPt = (event.clientX - rect.left) * scaleX;
+    const clickYPt = (event.clientY - rect.top) * scaleY;
+
+    let bestRef: QueriedRef | null = null;
+    let bestDist = Infinity;
+
+    for (const ref of meta.refs) {
+      const fx = typeof ref.fromX === "number" ? ref.fromX : null;
+      const fy = typeof ref.fromY === "number" ? ref.fromY : null;
+      if (fx == null || fy == null) continue;
+
+      // Find the closest ref by euclidean distance
+      const dist = Math.hypot(clickXPt - fx, clickYPt - fy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestRef = ref;
+      }
+    }
+
+    if (bestRef && bestDist < 80) {
+      if (bestRef.target.type == "label")
+        return targetMap.get(bestRef.target.label) ?? null;
+    }
+
+    return null;
+  }
 
   // Re-use the same renderer when switching notes
   let rendererPromise: Promise<ReturnType<typeof createTypstRenderer>> | null =
@@ -45,18 +129,42 @@
       "a",
     );
 
+    const targetMap = getTargetMap(meta.targets ?? []);
+
     for (const anchor of anchors) {
       const href =
         anchor.getAttribute("href") ?? anchor.getAttribute("xlink:href") ?? "";
-      if (!href.startsWith(prefix)) continue;
 
-      const id = href.slice(prefix.length);
-      const newHref = `/#/note/${id}`;
+      if (/^https?:\/\//i.test(href)) {
+        anchor.setAttribute("target", "_blank");
+        anchor.setAttribute("rel", "noopener noreferrer");
+        continue;
+      } else if (href.startsWith(prefix)) {
+        const id = href.slice(prefix.length);
+        const newHref = `/#/note/${id}`;
 
-      if (anchor.hasAttribute("href")) anchor.setAttribute("href", newHref);
-      if (anchor.hasAttribute("xlink:href"))
-        anchor.setAttribute("xlink:href", newHref);
-      anchor.setAttribute("target", "_self");
+        if (anchor.hasAttribute("href")) anchor.setAttribute("href", newHref);
+        if (anchor.hasAttribute("xlink:href"))
+          anchor.setAttribute("xlink:href", newHref);
+        anchor.setAttribute("target", "_self");
+      } else {
+        anchor.setAttribute("href", "#");
+        anchor.addEventListener("click", (event) => {
+          if (!(event instanceof MouseEvent)) return;
+          event.preventDefault();
+          event.stopPropagation();
+
+          const target = resolveClickedTarget(
+            anchor,
+            event,
+            container,
+            targetMap,
+          );
+          if (!target) return;
+
+          scrollToTarget(target, container);
+        });
+      }
     }
   }
 
@@ -64,6 +172,7 @@
     const response = await fetch(`/api/notes/${id}`);
     const result = await response.json();
     meta = result as NoteMeta;
+    console.log(meta);
   }
 
   async function fetchNote(

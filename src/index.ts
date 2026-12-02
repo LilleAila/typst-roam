@@ -2,6 +2,7 @@ import { watch } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { match } from "path-to-regexp";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import type { QueriedRef, QueriedTarget } from "../shared/types";
 
 const NOTES_DIR = resolve("./notes");
 const PORT = 8765;
@@ -67,6 +68,69 @@ function formatError(err: unknown): string {
     return String(err);
   }
 }
+
+async function runTypstQuery<T>(
+  filePath: string,
+  expression: string,
+  isPreview: boolean,
+): Promise<T[]> {
+  const proc = Bun.spawn([
+    "typst",
+    "eval",
+    expression,
+    "--in",
+    filePath,
+    "--input",
+    `preview=${isPreview ? "1" : "0"}`,
+  ]);
+
+  const [exitCode, stdout, stderr] = await Promise.all([
+    proc.exited,
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ]);
+
+  if (exitCode != 0)
+    throw new Error(`typst eval failed (${exitCode}): ${stderr.trim()}`);
+
+  return JSON.parse(stdout) as T[];
+}
+
+// Query to get all link targets
+const TARGETS_QUERY = `
+  query(selector.or(heading, figure, math.equation, table))
+    .filter(el => el.at("label", default: none) != none)
+    .map(el => {
+      let loc = el.location()
+      let pos = if loc != none { loc.position() } else { none }
+      let lbl = el.at("label", default: none)
+      (
+        label: str(lbl),
+        page: if pos != none { pos.page } else { none },
+        x: if pos != none { pos.x.pt() } else { none },
+        y: if pos != none { pos.y.pt() } else { none },
+      )
+    })
+`;
+
+// Get all local links in the document
+// TODO: check if this also works for citations
+const REFS_QUERY = `
+  query(ref).map(el => {
+    let loc = el.location()
+    let pos = if loc != none { loc.position() } else { none }
+    (
+      kind: "ref",
+      target: (
+        type: "label",
+        label: str(el.target),
+      ),
+      fromPage: if pos != none { pos.page } else { none },
+      fromX: if pos != none { pos.x.pt() } else { none },
+      fromY: if pos != none { pos.y.pt() } else { none },
+    )
+  })
+`;
 
 const rendererWasmPath = Bun.resolveSync(
   "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
@@ -148,12 +212,24 @@ const routes: Record<string, RouteHandler> = {
     }
 
     const stat = await file.stat();
+
+    // FIXME: don't hard-code preview flag
+    const targets = await runTypstQuery<QueriedTarget>(
+      filePath,
+      TARGETS_QUERY,
+      true,
+    );
+
+    const refs = await runTypstQuery<QueriedRef>(filePath, REFS_QUERY, true);
+
     return Response.json({
       id,
       vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector`,
       size: stat?.size ?? 0,
       mtimeMs: stat?.mtimeMs ?? 0,
       birthtimeMs: stat?.birthtimeMs ?? 0,
+      targets,
+      refs,
     });
   },
 

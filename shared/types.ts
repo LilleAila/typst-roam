@@ -1,0 +1,17 @@
+export interface QueriedTarget {
+  label: string;
+  page: number;
+  x: number;
+  y: number;
+}
+
+export interface QueriedRef {
+  kind: "ref";
+  target: {
+    type: string;
+    label: string;
+  };
+  fromPage: number;
+  fromX: number;
+  fromY: number;
+}
