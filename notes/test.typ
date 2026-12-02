@@ -20,6 +20,10 @@ Se der: @test-heading
   hello world
 ]
 
+#task[
+  this is a task
+]
+
 #lorem(100)
 
 abcdef
@@ -43,6 +47,8 @@ import matplotlib.pyplot as plt
 df = pd.read_csv("test.csv")
 print(df["abc"].value_counts())
 ```
+
+Og her er litt `inline code` wow
 
 #lorem(100)
 

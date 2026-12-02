@@ -1,4 +1,4 @@
-#import "@preview/colorful-boxes:1.4.2": colorbox
+#import "@preview/colorful-boxes:1.4.3": colorbox
 #import "@preview/meander:0.4.4"
 
 #let strings = (
@@ -12,17 +12,66 @@
   dict.at(key)
 }
 
-#let note(body) = block(breakable: false, above: 8pt, below: 8pt)[#colorbox(
-  title: localized-string("note"),
-  color: "blue",
-  body,
-)]
+#let themes = (
+  default: (
+    page-fill: white,
+    text-fill: black,
+    muted-fill: rgb("#666666"),
+    ext-link-fill: blue,
+    code-block-fill: luma(245),
+    code-block-stroke: luma(200),
+    inline-code-fill: rgb("#b31d28"),
+    rule-stroke: 0.5pt + luma(180),
+    note-box: "blue",
+    task-box: "green",
+  ),
+  gruvbox-dark-medium: (
+    page-fill: rgb("#282828"),
+    text-fill: rgb("#ebdbb2"),
+    muted-fill: rgb("#a89984"),
+    ext-link-fill: rgb("#83a598"),
+    code-block-fill: rgb("#3c3836"),
+    code-block-stroke: rgb("#504945"),
+    inline-code-fill: rgb("#fe8019"),
+    rule-stroke: 0.5pt + rgb("#504945"),
+    note-box: (
+      fill: color.mix((rgb("#458588"), 15%), (rgb("#282828"), 85%)),
+      stroke: rgb("#458588"),
+      title: rgb("#83a598"),
+    ),
+    task-box: (
+      fill: color.mix((rgb("#98971a"), 15%), (rgb("#282828"), 85%)),
+      stroke: rgb("#98971a"),
+      title: rgb("#b8bb26"),
+    ),
+  ),
+)
 
-#let task(body) = block(breakable: false)[#colorbox(
-  title: localized-string("task"),
-  color: "green",
-  body,
-)]
+#let active-theme = state("theme", themes.default)
+
+#let note(body) = context {
+  let t = active-theme.get()
+  block(breakable: false, above: 8pt, below: 8pt)[#colorbox(
+    title: localized-string("note"),
+    color: t.note-box,
+    {
+      set text(fill: t.text-fill)
+      body
+    },
+  )]
+}
+
+#let task(body) = context {
+  let t = active-theme.get()
+  block(breakable: false)[#colorbox(
+    title: localized-string("task"),
+    color: t.task-box,
+    {
+      set text(fill: t.text-fill)
+      body
+    },
+  )]
+}
 
 #let Unit(u) = [$upright(#u)$]
 #let unit(u) = [$thin Unit(#u)$]
@@ -36,11 +85,16 @@
   let lang = meta.at("lang", default: "en")
 
   let preview = sys.inputs.at("preview", default: "") == "1"
+  // TODO revert default
+  let colorscheme = sys.inputs.at("colorscheme", default: "gruvbox-dark-medium")
+  let t = themes.at(colorscheme, default: themes.default)
+  active-theme.update(t)
 
   set text(
     font: "DejaVu Sans",
     size: 9pt,
     lang: lang,
+    fill: t.text-fill,
   )
 
   set par(spacing: 2.0em, leading: 0.75em)
@@ -49,14 +103,15 @@
 
   set page(
     paper: "a4",
-    fill: rgb("#ffffff"),
-    columns: 1,
+    fill: t.page-fill,
   )
+
+  set line(stroke: t.text-fill)
 
   show link: it => {
     if type(it.dest) == str {
       // External links
-      underline(text(fill: blue, it))
+      underline(text(fill: t.ext-link-fill, it))
     } else {
       // Local links
       strong(it)
@@ -75,12 +130,12 @@
       it
     }
   }
-  show cite: set text(fill: rgb("#666666"), size: 8pt)
+  show cite: set text(fill: t.muted-fill, size: 8pt)
 
   show raw: set text(font: "JetBrainsMono NF")
   show raw.where(block: true): x => block(
-    fill: luma(245),
-    stroke: 1pt + luma(200),
+    fill: t.code-block-fill,
+    stroke: 1pt + t.code-block-stroke,
     inset: 10pt,
     radius: 4pt,
     width: 100%,
@@ -95,7 +150,7 @@
     },
   )
   show raw.where(block: false): x => (
-    text(weight: "bold", fill: rgb("#b31d28"), x)
+    text(weight: "bold", fill: t.inline-code-fill, x)
   )
 
   let content = [
