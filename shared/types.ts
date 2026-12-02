@@ -21,3 +21,12 @@ export interface QueriedPageCount {
   value: number;
   label: "page-count";
 }
+
+export interface QueriedHeading {
+  level: number;
+  title: string;
+  label: string | null;
+  page: number;
+  x: number;
+  y: number;
+}

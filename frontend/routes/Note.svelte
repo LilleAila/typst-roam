@@ -4,7 +4,11 @@
   import { formatDateTime } from "../lib";
   import { viewConfig, type ViewConfig } from "../lib/config.svelte.ts";
   import { Download } from "@lucide/svelte";
-  import type { QueriedRef, QueriedTarget } from "../../shared/types.ts";
+  import type {
+    QueriedHeading,
+    QueriedRef,
+    QueriedTarget,
+  } from "../../shared/types.ts";
 
   interface Props {
     params: { id: string };
@@ -21,12 +25,19 @@
     targets: QueriedTarget[];
     refs: QueriedRef[];
     pageCount: number;
+    headings: QueriedHeading[];
+  }
+
+  interface OutlineNode {
+    heading: QueriedHeading;
+    children: OutlineNode[];
   }
 
   let previewContainer: HTMLDivElement;
   let headerElement: HTMLDivElement;
   let loading = $state(true);
   let meta = $state<NoteMeta>({} as NoteMeta);
+  const outlineTree = $derived(buildOutlineTree(meta.headings));
 
   function getTargetMap(targets: QueriedTarget[]): Map<string, QueriedTarget> {
     const map = new Map<string, QueriedTarget>();
@@ -36,6 +47,33 @@
       }
     }
     return map;
+  }
+
+  function buildOutlineTree(headings: QueriedHeading[] = []): OutlineNode[] {
+    const root: OutlineNode[] = [];
+    const stack: OutlineNode[] = [];
+
+    for (const heading of headings) {
+      const level = Math.max(1, heading.level);
+      const node: OutlineNode = { heading, children: [] };
+
+      while (
+        stack.length > 0 &&
+        Math.max(1, stack[stack.length - 1]!.heading.level) >= level
+      ) {
+        stack.pop();
+      }
+
+      if (stack.length == 0) {
+        root.push(node);
+      } else {
+        stack[stack.length - 1]!.children.push(node);
+      }
+
+      stack.push(node);
+    }
+
+    return root;
   }
 
   function getHeaderOffset(extraGap = 12): number {
@@ -68,6 +106,20 @@
       top: Math.max(0, absoluteTop),
       behavior: "smooth",
     });
+  }
+
+  function scrollToHeading(heading: QueriedHeading) {
+    if (!previewContainer || heading.page == null || heading.y == null) return;
+
+    scrollToTarget(
+      {
+        label: heading.label ?? "",
+        page: heading.page,
+        x: heading.x,
+        y: heading.y,
+      },
+      previewContainer,
+    );
   }
 
   function getTotalPages(): number {
@@ -133,19 +185,6 @@
 
     if (bestRef && bestDist < 150 && bestRef.target.type == "label")
       return targetMap.get(bestRef.target.label) ?? null;
-
-    console.log({
-      clickXPt,
-      clickYPt,
-      singleSvg,
-      pageHeightPt,
-      bestDist,
-      bestRef,
-      resolved:
-        bestRef?.target.type === "label"
-          ? targetMap.get(bestRef.target.label)
-          : null,
-    });
 
     return null;
   }
@@ -299,23 +338,63 @@
     </div>
   {/if}
 
-  <div
-    class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md z-10"
-    bind:this={headerElement}
-  >
-    <span class="text-base-content/70">ID: {meta.id}</span>
+  <div class="drawer lg:drawer-open">
+    <input id="outline" type="checkbox" class="drawer-toggle" />
 
-    <span>{formatDateTime(new Date(meta.mtimeMs))}</span>
+    <div class="drawer-content">
+      <div
+        class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md z-10"
+        bind:this={headerElement}
+      >
+        <span class="text-base-content/70">ID: {meta.id}</span>
 
-    <div class="tooltip tooltip-bottom" data-tip="Download PDF">
-      <button class="btn btn-soft btn-primary"><Download /> PDF</button>
+        <span>{formatDateTime(new Date(meta.mtimeMs))}</span>
+
+        <div class="tooltip tooltip-bottom" data-tip="Download PDF">
+          <button class="btn btn-soft btn-primary"><Download /> PDF</button>
+        </div>
+      </div>
+
+      <div class="flex justify-center" class:hidden={loading}>
+        <div
+          bind:this={previewContainer}
+          class="w-full max-w-5xl shadow-xl [&_svg]:block [&_svg]:w-full [&_svg]:h-auto"
+        ></div>
+      </div>
+    </div>
+
+    <div class="drawer-side shadow-lg">
+      <label for="outline" class="drawer-overlay lg:hidden"></label>
+
+      <ul class="menu bg-base-100 min-h-full w-80 p-4">
+        <li class="menu-title text-2xl text-base-content font-bold mb-2">
+          Outline
+        </li>
+
+        {@render outlineBranch(outlineTree)}
+      </ul>
     </div>
   </div>
-
-  <div class="flex justify-center" class:hidden={loading}>
-    <div
-      bind:this={previewContainer}
-      class="w-full max-w-5xl shadow-xl [&_svg]:block [&_svg]:w-full [&_svg]:h-auto"
-    ></div>
-  </div>
 </div>
+
+{#snippet outlineBranch(nodes: OutlineNode[])}
+  {#each nodes as node}
+    <li>
+      <a
+        href="#heading"
+        onclick={(e) => {
+          e.preventDefault();
+          scrollToHeading(node.heading);
+        }}
+      >
+        {node.heading.title}
+      </a>
+
+      {#if node.children.length > 0}
+        <ul>
+          {@render outlineBranch(node.children)}
+        </ul>
+      {/if}
+    </li>
+  {/each}
+{/snippet}

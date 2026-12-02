@@ -4,6 +4,7 @@ import { match } from "path-to-regexp";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import {
   QueriedPageCount,
+  type QueriedHeading,
   type QueriedRef,
   type QueriedTarget,
 } from "../shared/types";
@@ -136,6 +137,31 @@ const REFS_QUERY = `
   })
 `;
 
+const HEADINGS_QUERY = `
+  let extract-text(it) = {
+    if type(it) == str { it }
+    else if it.has("text") { it.text }
+    else if it.has("body") { extract-text(it.body) }
+    else if it.has("child") { extract-text(it.child) }
+    else if it.has("children") { it.children.map(extract-text).join("") }
+    else { repr(it) }
+  }
+
+  query(heading).map(h => {
+    let loc = h.location()
+    let pos = if loc != none { loc.position() } else { none }
+    let lbl = h.at("label", default: none)
+    (
+      level: h.level,
+      title: extract-text(h.body).trim(),
+      label: if lbl != none { str(lbl) } else { none },
+      page: if pos != none { pos.page } else { none },
+      x: if pos != none { pos.x.pt() } else { none },
+      y: if pos != none { pos.y.pt() } else { none },
+    )
+  })
+`;
+
 const rendererWasmPath = Bun.resolveSync(
   "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
   import.meta.dir,
@@ -220,19 +246,13 @@ const routes: Record<string, RouteHandler> = {
 
     const stat = await file.stat();
 
-    const targets = await runTypstQuery<QueriedTarget>(
-      filePath,
-      TARGETS_QUERY,
-      preview,
-    );
+    const [targets, refs, pages, headings] = await Promise.all([
+      runTypstQuery<QueriedTarget>(filePath, TARGETS_QUERY, preview),
+      runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview),
+      runTypstQuery<QueriedPageCount>(filePath, "query(<page-count>)", preview),
+      runTypstQuery<QueriedHeading>(filePath, HEADINGS_QUERY, preview),
+    ]);
 
-    const refs = await runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview);
-
-    const pages = await runTypstQuery<QueriedPageCount>(
-      filePath,
-      "query(<page-count>)",
-      preview,
-    );
     if (pages.length < 1)
       return new Response("Invalid document metadata", { status: 500 });
     const pageCount = pages[0]!.value;
@@ -246,6 +266,7 @@ const routes: Record<string, RouteHandler> = {
       targets,
       refs,
       pageCount,
+      headings,
     });
   },
 
