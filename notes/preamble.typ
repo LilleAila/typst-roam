@@ -1,14 +1,25 @@
 #import "@preview/colorful-boxes:1.4.2": colorbox
 #import "@preview/meander:0.4.4"
 
+#let strings = (
+  en: (note: "Note", task: "Task"),
+  nb: (note: "Merk", task: "Oppgave"),
+)
+
+#let localized-string(key) = context {
+  let lang = text.lang
+  let dict = strings.at(lang, default: strings.en)
+  dict.at(key)
+}
+
 #let note(body) = block(breakable: false, above: 8pt, below: 8pt)[#colorbox(
-  title: "Note",
+  title: localized-string("note"),
   color: "blue",
   body,
 )]
 
 #let task(body) = block(breakable: false)[#colorbox(
-  title: "Task",
+  title: localized-string("task"),
   color: "green",
   body,
 )]
@@ -29,7 +40,7 @@
   set text(
     font: "DejaVu Sans",
     size: 9pt,
-    lang: "nb",
+    lang: lang,
   )
 
   set par(spacing: 2.0em, leading: 0.8em)

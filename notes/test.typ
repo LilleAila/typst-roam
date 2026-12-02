@@ -8,9 +8,17 @@
   aliases: ("foo", "bar"),
 ))
 
+#context [
+  #text.lang
+]
+
 = Hello, World!
 
 #link("typst-note://test2")[Test 2!]
+
+#note[
+  hello, world
+]
 
 #lorem(100)
 
