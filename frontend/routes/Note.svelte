@@ -2,7 +2,8 @@
   import { createTypstRenderer } from "@myriaddreamin/typst.ts";
   import { onMount } from "svelte";
   import { formatDateTime } from "../lib";
-  import { Download, Search } from "@lucide/svelte";
+  import { viewConfig, type ViewConfig } from "../lib/config.svelte.ts";
+  import { Download } from "@lucide/svelte";
 
   interface Props {
     params: { id: string };
@@ -65,13 +66,17 @@
     meta = result as NoteMeta;
   }
 
-  async function fetchNote(id: string, doLoading = false) {
+  async function fetchNote(
+    id: string,
+    doLoading = false,
+    view: ViewConfig = viewConfig,
+  ) {
     if (doLoading) loading = true;
 
     await fetchNoteMeta(id);
 
     const renderer = await getRenderer();
-    const res = await fetch(`${meta.vectorUrl}`, {
+    const res = await fetch(`${meta.vectorUrl}?preview=${!view.printLayout}`, {
       cache: "no-store",
     });
     const vectorData = new Uint8Array(await res.arrayBuffer());
@@ -128,36 +133,16 @@
   });
 
   $effect(() => {
-    fetchNote(noteId, true);
+    JSON.stringify(viewConfig); // Trigger update when anything in viewConfig changes
+    fetchNote(noteId, true, viewConfig);
   });
 </script>
 
-<div class="navbar bg-base-100 shadow-sm p-4">
-  <div class="navbar-start">
-    <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
-  </div>
-  <div class="navbar-center">
-    <label class="input w-100">
-      <input type="search" required placeholder="Search..." />
-    </label>
-  </div>
-  <div class="navbar-end flex flex-row gap-4 items-center">
-    <label class="flex flex-row gap-2 items-center h-full cursor-pointer">
-      <input type="checkbox" class="checkbox" />
-      <span>Print-layout</span>
-    </label>
-
-    <select class="select w-auto">
-      <option disabled>Choose a color scheme</option>
-      <option selected>Default Light</option>
-      <option>Gruvbox Dark</option>
-    </select>
-  </div>
-</div>
-
 <div>
   {#if loading}
-    <span>Loading...</span>
+    <div class="flex justify-center items-center h-full w-full absolute">
+      <span class="loading loading-spinner loading-xl"></span>
+    </div>
   {/if}
 
   <div

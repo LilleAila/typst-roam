@@ -3,6 +3,7 @@
 
   import Note from "./routes/Note.svelte";
   import Index from "./routes/Index.svelte";
+  import { viewConfig } from "./lib/config.svelte.ts";
 
   const routes = {
     "/": Index,
@@ -10,4 +11,33 @@
   };
 </script>
 
-<Router {routes} />
+<div class="navbar bg-base-100 shadow-sm p-4">
+  <div class="navbar-start">
+    <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
+  </div>
+  <div class="navbar-center">
+    <label class="input w-100">
+      <input type="search" required placeholder="Search..." />
+    </label>
+  </div>
+  <div class="navbar-end flex flex-row gap-4 items-center">
+    <label class="flex flex-row gap-2 items-center h-full cursor-pointer">
+      <input
+        type="checkbox"
+        class="checkbox"
+        bind:checked={viewConfig.printLayout}
+      />
+      <span>Print-layout</span>
+    </label>
+
+    <select class="select w-auto">
+      <option disabled>Choose a color scheme</option>
+      <option selected>Default Light</option>
+      <option>Gruvbox Dark</option>
+    </select>
+  </div>
+</div>
+
+<div>
+  <Router {routes} />
+</div>
