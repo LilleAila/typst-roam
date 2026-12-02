@@ -352,7 +352,7 @@
 
         <span>{formatDateTime(new Date(meta.mtimeMs))}</span>
 
-        <div class="tooltip tooltip-bottom" data-tip="Download PDF">
+        <div class="tooltip tooltip-bottom" data-tip="Export PDF">
           <a
             href={`/api/notes/${encodeURIComponent(noteId)}/pdf`}
             target="_blank"
