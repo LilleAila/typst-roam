@@ -62,7 +62,17 @@
       strong(it)
     }
   }
-  show ref: strong
+  show ref: it => {
+    let el = it.element
+    if el != none and el.func() == heading {
+      let num = if el.numbering != none {
+        numbering(el.numbering, ..counter(heading).at(el.location())) + " "
+      }
+      link(el.location(), strong(num + el.body))
+    } else {
+      it
+    }
+  }
   show cite: set text(fill: rgb("#666666"), size: 8pt)
 
   show raw: set text(font: "JetBrainsMono NF")
@@ -101,6 +111,9 @@
 
   let meta-tag = [
     #metadata(meta) <note-meta>
+    #context [
+      #metadata(counter(page).final().first()) <page-count>
+    ]
   ]
 
   if preview {

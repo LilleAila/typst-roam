@@ -8,7 +8,12 @@ PREVIEW=1
 #   --in test.typ \
 #   --input "preview=$PREVIEW"
 
+# typst eval \
+#   'query(selector.or(heading, figure, math.equation, table)).filter(el => el.at("label", default: none) != none).map(el => { let pos = el.location().position(); let lbl = el.at("label", default: none); (label: str(lbl), kind: repr(el.func()), page: pos.page, x: pos.x.pt(), y: pos.y.pt()) })' \
+#   --in test.typ \
+#   --input "preview=$PREVIEW"
+
 typst eval \
-  'query(selector.or(heading, figure, math.equation, table)).filter(el => el.at("label", default: none) != none).map(el => { let pos = el.location().position(); let lbl = el.at("label", default: none); (label: str(lbl), kind: repr(el.func()), page: pos.page, x: pos.x.pt(), y: pos.y.pt()) })' \
+  'query(<page-count>)' \
   --in test.typ \
   --input "preview=$PREVIEW"

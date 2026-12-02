@@ -20,6 +20,7 @@
     birthtimeMs: number;
     targets: QueriedTarget[];
     refs: QueriedRef[];
+    pageCount: number;
   }
 
   let previewContainer: HTMLDivElement;
@@ -47,7 +48,7 @@
 
     const rect = svg.getBoundingClientRect();
     const vb = svg.viewBox?.baseVal;
-    const vbHeight = vb && vb.height > 0 ? vb.height : rect.height;
+    const vbHeight = vb && vb.height > 0 ? vb.height : rect.height || 1;
     const scaleY = rect.height / vbHeight;
 
     const y =
@@ -63,17 +64,22 @@
     });
   }
 
+  function getTotalPages(): number {
+    let maxPage = meta.pageCount ?? 1;
+    for (const r of meta.refs) if (r.fromPage > maxPage) maxPage = r.fromPage;
+    for (const t of meta.targets) {
+      if (t.page > maxPage) maxPage = t.page;
+    }
+    return Math.max(1, maxPage);
+  }
+
   // NOTE: assumes all pages are equal in size, whic is usually the case but not necessarily always
   function getPageHeightPt(svg: SVGSVGElement): number {
     const vb = svg.viewBox?.baseVal;
     const vbHeight =
       vb && vb.height > 0 ? vb.height : svg.getBoundingClientRect().height;
-
-    let maxPage = 1;
-    for (const r of meta.refs) if (r.fromPage > maxPage) maxPage = r.fromPage;
-    for (const t of meta.targets) if (t.page > maxPage) maxPage = t.page;
-
-    return maxPage > 1 ? vbHeight / maxPage : vbHeight;
+    const totalPages = getTotalPages();
+    return totalPages > 1 ? vbHeight / totalPages : vbHeight;
   }
 
   function resolveClickedTarget(
@@ -90,8 +96,11 @@
 
     const rect = svg.getBoundingClientRect();
     const vb = svg.viewBox?.baseVal;
-    const scaleX = vb && vb.width > 0 ? vb.width / rect.width : 1;
-    const scaleY = vb && vb.height > 0 ? vb.height / rect.height : 1;
+    const vbWidth = vb && vb.width > 0 ? vb.width : rect.width || 1;
+    const vbHeight = vb && vb.height > 0 ? vb.height : rect.height || 1;
+    const scaleX = vbWidth / (rect.width || 1);
+    const scaleY = vbHeight / (rect.height || 1);
+
     const clickXPt = (event.clientX - rect.left) * scaleX;
     const clickYPt = (event.clientY - rect.top) * scaleY;
 
@@ -106,10 +115,9 @@
       const fy = ref.fromY;
       if (fx == null || fy == null) continue;
 
-      const refPage = ref.fromPage;
+      const refPage = typeof ref.fromPage === "number" ? ref.fromPage : 1;
       const refYPt = singleSvg ? (refPage - 1) * pageHeightPt + fy : fy;
 
-      // Find the closest ref by euclidean distance
       const dist = Math.hypot(clickXPt - fx, clickYPt - refYPt);
       if (dist < bestDist) {
         bestDist = dist;
@@ -117,10 +125,8 @@
       }
     }
 
-    if (bestRef && bestDist < 150) {
-      if (bestRef.target.type == "label")
-        return targetMap.get(bestRef.target.label) ?? null;
-    }
+    if (bestRef && bestDist < 150 && bestRef.target.type == "label")
+      return targetMap.get(bestRef.target.label) ?? null;
 
     console.log({
       clickXPt,

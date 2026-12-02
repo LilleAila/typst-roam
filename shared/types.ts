@@ -15,3 +15,9 @@ export interface QueriedRef {
   fromX: number;
   fromY: number;
 }
+
+export interface QueriedPageCount {
+  func: "metadata";
+  value: number;
+  label: "page-count";
+}

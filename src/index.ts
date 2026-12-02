@@ -2,7 +2,11 @@ import { watch } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { match } from "path-to-regexp";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import type { QueriedRef, QueriedTarget } from "../shared/types";
+import {
+  QueriedPageCount,
+  type QueriedRef,
+  type QueriedTarget,
+} from "../shared/types";
 
 const NOTES_DIR = resolve("./notes");
 const PORT = 8765;
@@ -224,6 +228,15 @@ const routes: Record<string, RouteHandler> = {
 
     const refs = await runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview);
 
+    const pages = await runTypstQuery<QueriedPageCount>(
+      filePath,
+      "query(<page-count>)",
+      preview,
+    );
+    if (pages.length < 1)
+      return new Response("Invalid document metadata", { status: 500 });
+    const pageCount = pages[0]!.value;
+
     return Response.json({
       id,
       vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector`,
@@ -232,6 +245,7 @@ const routes: Record<string, RouteHandler> = {
       birthtimeMs: stat?.birthtimeMs ?? 0,
       targets,
       refs,
+      pageCount,
     });
   },
 
