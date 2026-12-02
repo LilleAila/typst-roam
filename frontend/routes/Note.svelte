@@ -146,7 +146,7 @@
   {/if}
 
   <div
-    class="p-4 flex flex-row gap-12 justify-center items-center mb-4 sticky top-0 bg-base-100"
+    class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md"
   >
     <span class="text-base-content/70">ID: {meta.id}</span>
 
