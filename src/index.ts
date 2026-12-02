@@ -307,6 +307,40 @@ const routes: Record<string, RouteHandler> = {
       return new Response(formatError(err), { status: 500 });
     }
   },
+
+  "GET /api/notes/:id/pdf": async (_req, _server, params) => {
+    const id = params.id ?? "";
+    if (!validNoteId.test(id))
+      return new Response("Invalid note ID", { status: 400 });
+
+    const filePath = join(NOTES_DIR, `${id}.typ`);
+    const file = Bun.file(filePath);
+    if (!(await file.exists()))
+      return new Response(`Note not found: ${id}.typ`, { status: 404 });
+
+    const stat = await file.stat();
+    try {
+      compiler.evictCache(10);
+      const pdfBytes = compiler.pdf({
+        mainFilePath: filePath,
+      }) as Uint8Array;
+
+      return new Response(pdfBytes, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="${encodeURIComponent(id)}.pdf"`,
+          "Cache-Control": "no-store",
+          "X-Note-Id": id,
+          ...(stat
+            ? { "Last-Modified": new Date(stat.mtimeMs).toUTCString() }
+            : {}),
+        },
+      });
+    } catch (err) {
+      console.error(`Failed compiling PDF for ${id}.typ:`, err);
+      return new Response(formatError(err), { status: 500 });
+    }
+  },
 };
 
 Bun.serve({
