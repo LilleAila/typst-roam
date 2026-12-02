@@ -200,7 +200,10 @@ const routes: Record<string, RouteHandler> = {
     });
   },
 
-  "GET /api/notes/:id": async (_req, _server, params) => {
+  "GET /api/notes/:id": async (req, _server, params) => {
+    const previewFlag = new URL(req.url).searchParams.get("preview");
+    const preview = previewFlag ? previewFlag.trim() == "true" : false;
+
     const id = params.id ?? "";
     if (!validNoteId.test(id))
       return new Response("Invalid note ID", { status: 400 });
@@ -213,14 +216,13 @@ const routes: Record<string, RouteHandler> = {
 
     const stat = await file.stat();
 
-    // FIXME: don't hard-code preview flag
     const targets = await runTypstQuery<QueriedTarget>(
       filePath,
       TARGETS_QUERY,
-      true,
+      preview,
     );
 
-    const refs = await runTypstQuery<QueriedRef>(filePath, REFS_QUERY, true);
+    const refs = await runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview);
 
     return Response.json({
       id,

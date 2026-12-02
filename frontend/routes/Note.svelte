@@ -47,14 +47,13 @@
 
     const rect = svg.getBoundingClientRect();
     const vb = svg.viewBox?.baseVal;
-    const pageCount = svgs.length > 1 ? 1 : Math.max(1, target.page);
     const vbHeight = vb && vb.height > 0 ? vb.height : rect.height;
     const scaleY = rect.height / vbHeight;
 
     const y =
       svgs.length > 1
         ? target.y * scaleY
-        : ((target.page - 1) * (vbHeight / pageCount) + target.y) * scaleY;
+        : ((target.page - 1) * getPageHeightPt(svg) + target.y) * scaleY;
 
     const absoluteTop = rect.top + window.scrollY + y;
 
@@ -62,6 +61,19 @@
       top: Math.max(0, absoluteTop),
       behavior: "smooth",
     });
+  }
+
+  // NOTE: assumes all pages are equal in size, whic is usually the case but not necessarily always
+  function getPageHeightPt(svg: SVGSVGElement): number {
+    const vb = svg.viewBox?.baseVal;
+    const vbHeight =
+      vb && vb.height > 0 ? vb.height : svg.getBoundingClientRect().height;
+
+    let maxPage = 1;
+    for (const r of meta.refs) if (r.fromPage > maxPage) maxPage = r.fromPage;
+    for (const t of meta.targets) if (t.page > maxPage) maxPage = t.page;
+
+    return maxPage > 1 ? vbHeight / maxPage : vbHeight;
   }
 
   function resolveClickedTarget(
@@ -83,26 +95,45 @@
     const clickXPt = (event.clientX - rect.left) * scaleX;
     const clickYPt = (event.clientY - rect.top) * scaleY;
 
+    const singleSvg = container.querySelectorAll("svg").length <= 1;
+    const pageHeightPt = singleSvg ? getPageHeightPt(svg) : 0;
+
     let bestRef: QueriedRef | null = null;
     let bestDist = Infinity;
 
     for (const ref of meta.refs) {
-      const fx = typeof ref.fromX === "number" ? ref.fromX : null;
-      const fy = typeof ref.fromY === "number" ? ref.fromY : null;
+      const fx = ref.fromX;
+      const fy = ref.fromY;
       if (fx == null || fy == null) continue;
 
+      const refPage = ref.fromPage;
+      const refYPt = singleSvg ? (refPage - 1) * pageHeightPt + fy : fy;
+
       // Find the closest ref by euclidean distance
-      const dist = Math.hypot(clickXPt - fx, clickYPt - fy);
+      const dist = Math.hypot(clickXPt - fx, clickYPt - refYPt);
       if (dist < bestDist) {
         bestDist = dist;
         bestRef = ref;
       }
     }
 
-    if (bestRef && bestDist < 80) {
+    if (bestRef && bestDist < 150) {
       if (bestRef.target.type == "label")
         return targetMap.get(bestRef.target.label) ?? null;
     }
+
+    console.log({
+      clickXPt,
+      clickYPt,
+      singleSvg,
+      pageHeightPt,
+      bestDist,
+      bestRef,
+      resolved:
+        bestRef?.target.type === "label"
+          ? targetMap.get(bestRef.target.label)
+          : null,
+    });
 
     return null;
   }
@@ -168,8 +199,10 @@
     }
   }
 
-  async function fetchNoteMeta(id: string) {
-    const response = await fetch(`/api/notes/${id}`);
+  async function fetchNoteMeta(id: string, view: ViewConfig) {
+    const response = await fetch(
+      `/api/notes/${id}?preview=${!view.printLayout}`,
+    );
     const result = await response.json();
     meta = result as NoteMeta;
     console.log(meta);
@@ -182,7 +215,7 @@
   ) {
     if (doLoading) loading = true;
 
-    await fetchNoteMeta(id);
+    await fetchNoteMeta(id, view);
 
     const renderer = await getRenderer();
     const res = await fetch(`${meta.vectorUrl}?preview=${!view.printLayout}`, {
