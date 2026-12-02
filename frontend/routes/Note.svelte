@@ -256,7 +256,6 @@
     );
     const result = await response.json();
     meta = result as NoteMeta;
-    console.log(meta);
   }
 
   async function fetchNote(
