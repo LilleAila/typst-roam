@@ -30,10 +30,10 @@
       <span>Print-layout</span>
     </label>
 
-    <select class="select w-auto">
+    <select class="select w-auto" bind:value={viewConfig.colorScheme}>
       <option disabled>Choose a color scheme</option>
-      <option selected>Default Light</option>
-      <option>Gruvbox Dark</option>
+      <option selected value="default">Default Light</option>
+      <option value="gruvbox-dark">Gruvbox Dark</option>
     </select>
   </div>
 </div>

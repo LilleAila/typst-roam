@@ -24,8 +24,9 @@
     rule-stroke: 0.5pt + luma(180),
     note-box: "blue",
     task-box: "green",
+    raw-theme: auto,
   ),
-  gruvbox-dark-medium: (
+  gruvbox-dark: (
     page-fill: rgb("#282828"),
     text-fill: rgb("#ebdbb2"),
     muted-fill: rgb("#a89984"),
@@ -44,6 +45,7 @@
       stroke: rgb("#98971a"),
       title: rgb("#b8bb26"),
     ),
+    raw-theme: "gruvboxDark.tmTheme", // taken from https://github.com/arsmoriendy/typst-gruvy/blob/master/gruvboxDark.tmTheme
   ),
 )
 
@@ -86,7 +88,7 @@
 
   let preview = sys.inputs.at("preview", default: "") == "1"
   // TODO revert default
-  let colorscheme = sys.inputs.at("colorscheme", default: "gruvbox-dark-medium")
+  let colorscheme = sys.inputs.at("colorScheme", default: "default")
   let t = themes.at(colorscheme, default: themes.default)
   active-theme.update(t)
 
@@ -133,6 +135,7 @@
   show cite: set text(fill: t.muted-fill, size: 8pt)
 
   show raw: set text(font: "JetBrainsMono NF")
+  set raw(theme: t.raw-theme)
   show raw.where(block: true): x => block(
     fill: t.code-block-fill,
     stroke: 1pt + t.code-block-stroke,

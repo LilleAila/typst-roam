@@ -271,8 +271,10 @@ const routes: Record<string, RouteHandler> = {
   },
 
   "GET /api/notes/:id/vector": async (req, _server, params) => {
-    const previewFlag = new URL(req.url).searchParams.get("preview");
+    const url = new URL(req.url);
+    const previewFlag = url.searchParams.get("preview");
     const preview = previewFlag ? previewFlag.trim() == "true" : false;
+    const colorScheme = url.searchParams.get("colorScheme") ?? "default";
 
     const id = params.id ?? "";
     if (!validNoteId.test(id))
@@ -289,7 +291,7 @@ const routes: Record<string, RouteHandler> = {
       compiler.evictCache(10);
       const vectorBytes = compiler.vector({
         mainFilePath: filePath,
-        inputs: { preview: preview ? "1" : "0" },
+        inputs: { preview: preview ? "1" : "0", colorScheme },
       }) as unknown as Uint8Array;
 
       return new Response(vectorBytes, {

@@ -269,7 +269,9 @@
     await fetchNoteMeta(id, view);
 
     const renderer = await getRenderer();
-    const res = await fetch(meta.vectorUrl, {
+    const url = new URL(meta.vectorUrl, window.location.origin);
+    url.searchParams.set("colorScheme", view.colorScheme);
+    const res = await fetch(url.toString(), {
       cache: "no-store",
     });
     const vectorData = new Uint8Array(await res.arrayBuffer());
