@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "bun check",
     "dev:backend": "bun src",
-    "dev:frontend": "vite dev"
+    "dev:frontend": "vite dev",
+    "db:shell": "sqlite3 dev.sqlite3"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",

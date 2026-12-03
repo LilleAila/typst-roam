@@ -1,4 +1,12 @@
-#set page(paper: "a4", margin: 1em)
+#import "_preamble.typ": *
+#show: note-document.with((
+  id: "test3",
+  title: "Test note",
+  author: "Olai Solsvik",
+  date: "2026-11-30",
+  lang: "nb",
+  aliases: (),
+))
 
 = Test2
 
@@ -9,3 +17,7 @@ I'd just like to interject for a moment. What you're referring to as Linux is in
 abcdef
 
 oi næmmen det fungerer jo
+
+#lorem(100)
+
+yooo live updates som ikke dør hele tiden

@@ -4,7 +4,7 @@ export type RouteHandler = (
   params: Record<string, string>,
 ) => Response | Promise<Response>;
 
-export function formatError(err: unknown): string {
+export const formatError = (err: unknown): string => {
   if (err instanceof Error) {
     return `${err.message}${err.stack ? `\n${err.stack}` : ""}`;
   }
@@ -13,4 +13,4 @@ export function formatError(err: unknown): string {
   } catch {
     return String(err);
   }
-}
+};

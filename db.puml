@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+skinparam linetype ortho
+hide circle
+
+title Typst-roam backend ERD
+
+entity notes {
+  +id: TEXT <<pk>>
+  --
+  +file_path: TEXT UNIQUE
+  +title: TEXT
+  +author: TEXT
+  +created_at: TEXT
+  +updated_at: TEXT
+}
+
+entity note_alias {
+  +note_id: TEXT <<FK, PK>>
+  +alias: TEXT <<PK>>
+}
+
+entity note_tag {
+  +note_id: TEXT <<FK, PK>>
+  +tag: TEXT <<PK>>
+}
+
+entity note_link {
+  +id: INTEGER AUTOINCREMENT <<PK>>
+  --
+  +from_note_id: TEXT <<FK>>
+  +to_note_id: TEXT <<FK>>
+  +link_label: TEXT
+}
+
+note ||--o{ note_alias
+note ||--o{ note_tag
+note ||--o{ note_link : "from"
+note ||--o{ note_link : "to"
+@enduml

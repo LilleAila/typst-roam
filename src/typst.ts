@@ -21,15 +21,21 @@ export async function runTypstQuery<T>(
   expression: string,
   isPreview: boolean,
 ): Promise<T[]> {
-  const proc = Bun.spawn([
-    "typst",
-    "eval",
-    expression,
-    "--in",
-    filePath,
-    "--input",
-    `preview=${isPreview ? "1" : "0"}`,
-  ]);
+  const env = { ...process.env };
+  delete env.SOURCE_DATE_EPOCH;
+
+  const proc = Bun.spawn(
+    [
+      "typst",
+      "eval",
+      expression,
+      "--in",
+      filePath,
+      "--input",
+      `preview=${isPreview ? "1" : "0"}`,
+    ],
+    { env },
+  );
 
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,

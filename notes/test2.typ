@@ -1,4 +1,4 @@
-#import "preamble.typ": *
+#import "_preamble.typ": *
 #show: note-document.with((
   id: "test2",
   title: "Test note",

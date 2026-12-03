@@ -1,13 +1,19 @@
 import { match } from "path-to-regexp";
-import { PORT } from "./config";
+import { DB_URL, PORT } from "./config";
 import { eventRoutes } from "./events";
 import { typstRoutes } from "./typst";
 import { formatError, type RouteHandler } from "./lib";
+import { openDb } from "./db";
+import { syncDb, watchNotesDir } from "./syncDb";
 
 const rendererWasmPath = Bun.resolveSync(
   "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
   import.meta.dir,
 );
+
+const db = openDb(DB_URL);
+syncDb(db);
+watchNotesDir(db);
 
 const routes: Record<string, RouteHandler> = {
   "GET /api/health": () => new Response("OK", { status: 200 }),

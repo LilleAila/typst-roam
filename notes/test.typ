@@ -1,9 +1,9 @@
-#import "preamble.typ": *
+#import "_preamble.typ": *
 #show: note-document.with((
   id: "test",
   title: "Test note",
   author: "Olai Solsvik",
-  date: "2026-11-25",
+  date: datetime.today().display("[year]-[month]-[day]"),
   lang: "nb",
   aliases: ("foo", "bar"),
 ))

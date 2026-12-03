@@ -81,10 +81,15 @@
 #let ans(x) = math.underline(math.underline(x))
 
 #let note-document(meta, body) = {
-  let title = meta.at("title", default: "Untitled")
-  let author = meta.at("author", default: "")
-  let date = meta.at("date", default: "")
-  let lang = meta.at("lang", default: "en")
+  let meta-final = (
+    id: meta.at("id"),
+    title: meta.at("title", default: "Untitled"),
+    author: meta.at("author", default: none),
+    date: meta.at("date", default: none),
+    lang: meta.at("lang", default: "en"),
+    aliases: meta.at("aliases", default: ()),
+    tags: meta.at("tags", default: ()),
+  )
 
   let preview = sys.inputs.at("preview", default: "") == "1"
   // TODO revert default
@@ -95,7 +100,7 @@
   set text(
     font: "DejaVu Sans",
     size: 9pt,
-    lang: lang,
+    lang: meta-final.lang,
     fill: t.text-fill,
   )
 
@@ -160,9 +165,9 @@
     #align(center)[
       #stack(
         spacing: 1.5em,
-        text(size: 14pt, weight: "bold")[#title],
-        text(size: 10pt)[#author],
-        text(size: 8pt)[#date],
+        text(size: 14pt, weight: "bold")[#meta-final.title],
+        text(size: 10pt)[#meta-final.author],
+        text(size: 8pt)[#meta-final.date],
       )
     ]
 
@@ -170,7 +175,7 @@
   ]
 
   let meta-tag = [
-    #metadata(meta) <note-meta>
+    #metadata(meta-final) <note-meta>
     #context [
       #metadata(counter(page).final().first()) <page-count>
     ]
@@ -190,11 +195,7 @@
       header: {
         grid(
           columns: (1fr, auto),
-          [
-            #title
-            #if preview [(preview)]
-          ],
-          align(right)[#author],
+          meta-final.title, align(right)[#meta-final.author],
         )
         line(length: 100%)
       },
@@ -202,7 +203,8 @@
         line(length: 100%)
         grid(
           columns: (1fr, auto),
-          [#date], align(right)[#counter(page).display("1/1", both: true)],
+          [#meta-final.date],
+          align(right)[#counter(page).display("1/1", both: true)],
         )
       },
     )
