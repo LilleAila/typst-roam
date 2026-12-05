@@ -1,7 +1,7 @@
 #import "_preamble.typ": *
 #show: note-document.with((
   id: "test",
-  title: "Test note",
+  title: "Test note A",
   author: "Olai Solsvik",
   date: datetime.today().display("[year]-[month]-[day]"),
   lang: "nb",

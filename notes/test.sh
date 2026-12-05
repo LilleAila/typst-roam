@@ -14,6 +14,6 @@ PREVIEW=1
 #   --input "preview=$PREVIEW"
 
 typst eval \
-  'query(<page-count>)' \
+  'query(link).filter(it => type(it.dest) == str and it.dest.starts-with("typst-note://"))' \
   --in test.typ \
   --input "preview=$PREVIEW"

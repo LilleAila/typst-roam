@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 
 import { NOTES_DIR } from "./config";
@@ -9,6 +9,8 @@ import {
   type QueriedTarget,
 } from "../shared/types";
 import { formatError, type RouteHandler } from "./lib";
+import { getDb } from "./db";
+import type { BunFile } from "bun";
 
 export const compiler = NodeCompiler.create({
   workspace: NOTES_DIR,
@@ -16,11 +18,11 @@ export const compiler = NodeCompiler.create({
 
 export const validNoteId = /^[a-zA-Z0-9]+$/;
 
-export async function runTypstQuery<T>(
+export const runTypstQuery = async <T>(
   filePath: string,
   expression: string,
   isPreview: boolean,
-): Promise<T[]> {
+): Promise<T[]> => {
   const env = { ...process.env };
   delete env.SOURCE_DATE_EPOCH;
 
@@ -47,7 +49,33 @@ export async function runTypstQuery<T>(
     throw new Error(`typst eval failed (${exitCode}): ${stderr.trim()}`);
 
   return JSON.parse(stdout) as T[];
+};
+
+interface NoteFileResult {
+  file: BunFile;
+  filePath: string;
 }
+
+export const getNoteFile = async (
+  id: string,
+): Promise<NoteFileResult | null> => {
+  if (!validNoteId.test(id)) return null;
+
+  const db = getDb();
+  const result = db
+    .query(`SELECT file_path FROM notes WHERE id = ?`)
+    .get(id) as { file_path: string } | null;
+  if (!result?.file_path) return null;
+
+  const notesDir = resolve(NOTES_DIR);
+  const filePath = resolve(notesDir, result.file_path);
+  if (!filePath.startsWith(`${notesDir}`)) return null;
+
+  const file = Bun.file(filePath);
+  if (!(await file.exists())) return null;
+
+  return { file, filePath };
+};
 
 // Query to get all link targets
 const TARGETS_QUERY = `
@@ -112,19 +140,15 @@ const HEADINGS_QUERY = `
 
 export const typstRoutes: Record<string, RouteHandler> = {
   "GET /api/notes/:id": async (req, _server, params) => {
+    const db = getDb();
+
     const previewFlag = new URL(req.url).searchParams.get("preview");
     const preview = previewFlag ? previewFlag.trim() == "true" : false;
 
     const id = params.id ?? "";
-    if (!validNoteId.test(id))
-      return new Response("Invalid note ID", { status: 400 });
-
-    const filePath = join(NOTES_DIR, `${id}.typ`);
-    const file = Bun.file(filePath);
-    if (!(await file.exists())) {
-      return new Response(`Note nout found: ${id}.typ`, { status: 404 });
-    }
-
+    const note = await getNoteFile(id);
+    if (!note) return new Response(`Note nout found: ${id}`, { status: 404 });
+    const { file, filePath } = note;
     const stat = await file.stat();
 
     const [targets, refs, pages, headings] = await Promise.all([
@@ -138,9 +162,46 @@ export const typstRoutes: Record<string, RouteHandler> = {
       return new Response("Invalid document metadata", { status: 500 });
     const pageCount = pages[0]!.value;
 
+    const links = db
+      .query(
+        `
+          SELECT
+            nl.id AS link_id,
+            nl.link_label AS link_label,
+            tn.id AS note_id,
+            tn.title AS note_title
+          FROM note_link nl
+          JOIN notes fn
+          ON fn.id = nl.from_note_id
+          JOIN notes tn
+          ON tn.id = nl.to_note_id
+          WHERE nl.from_note_id = ?
+        `,
+      )
+      .all(id);
+
+    const backlinks = db
+      .query(
+        `
+          SELECT
+            nl.id AS link_id,
+            nl.link_label AS link_label,
+            fn.id AS note_id,
+            fn.title AS note_title
+          FROM note_link nl
+          JOIN notes fn
+          ON fn.id = nl.from_note_id
+          JOIN notes tn
+          ON tn.id = nl.to_note_id
+          WHERE nl.to_note_id = ?
+        `,
+      )
+      .all(id);
+
     return Response.json({
       id,
       vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector?preview=${preview}`,
+      pdfUrl: `/api/notes/${encodeURIComponent(id)}/pdf`,
       size: stat?.size ?? 0,
       mtimeMs: stat?.mtimeMs ?? 0,
       birthtimeMs: stat?.birthtimeMs ?? 0,
@@ -148,6 +209,8 @@ export const typstRoutes: Record<string, RouteHandler> = {
       refs,
       pageCount,
       headings,
+      links,
+      backlinks,
     });
   },
 
@@ -158,14 +221,9 @@ export const typstRoutes: Record<string, RouteHandler> = {
     const colorScheme = url.searchParams.get("colorScheme") ?? "default";
 
     const id = params.id ?? "";
-    if (!validNoteId.test(id))
-      return new Response("Invalid note ID", { status: 400 });
-
-    const filePath = join(NOTES_DIR, `${id}.typ`);
-    const file = Bun.file(filePath);
-    if (!(await file.exists())) {
-      return new Response(`Note nout found: ${id}.typ`, { status: 404 });
-    }
+    const note = await getNoteFile(id);
+    if (!note) return new Response(`Note nout found: ${id}`, { status: 404 });
+    const { file, filePath } = note;
 
     const stat = await file.stat();
     try {
@@ -193,13 +251,9 @@ export const typstRoutes: Record<string, RouteHandler> = {
 
   "GET /api/notes/:id/pdf": async (_req, _server, params) => {
     const id = params.id ?? "";
-    if (!validNoteId.test(id))
-      return new Response("Invalid note ID", { status: 400 });
-
-    const filePath = join(NOTES_DIR, `${id}.typ`);
-    const file = Bun.file(filePath);
-    if (!(await file.exists()))
-      return new Response(`Note not found: ${id}.typ`, { status: 404 });
+    const note = await getNoteFile(id);
+    if (!note) return new Response(`Note not found: ${id}`, { status: 404 });
+    const { file, filePath } = note;
 
     const stat = await file.stat();
     try {

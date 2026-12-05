@@ -1,7 +1,7 @@
 #import "_preamble.typ": *
 #show: note-document.with((
   id: "test2",
-  title: "Test note",
+  title: "Test note B",
   author: "Olai Solsvik",
   date: "2026-11-30",
   lang: "nb",

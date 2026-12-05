@@ -29,8 +29,8 @@ CREATE TABLE IF NOT EXISTS note_link (
   from_note_id TEXT NOT NULL,
   to_note_id TEXT,
   link_label TEXT,
-  FOREIGN KEY (from_note_id) REFERENCES note(id) ON DELETE CASCADE,
-  FOREIGN KEY (to_note_id) REFERENCES note(id) ON DELETE SET NULL
+  FOREIGN KEY (from_note_id) REFERENCES notes(id) ON DELETE CASCADE,
+  FOREIGN KEY (to_note_id) REFERENCES notes(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_note_link_from ON note_link(from_note_id);
@@ -39,14 +39,29 @@ CREATE INDEX IF NOT EXISTS idx_note_alias_alias ON note_alias(alias);
 CREATE INDEX IF NOT EXISTS idx_note_tag_tag ON note_tag(tag);
 `;
 
-export const openDb = (dbPath: string): Database => {
-  const db = new Database(dbPath, { create: true });
+let db: Database | null = null;
+
+export const initDb = (dbPath: string): Database => {
+  if (db) return db;
+  db = new Database(dbPath, { create: true });
 
   db.run("PRAGMA foreign_keys = ON;");
   db.run("PRAGMA journal_mode = WAL;");
   db.transaction(() => {
-    db.run(SCHEMA_SQL);
+    db!.run(SCHEMA_SQL);
   })();
 
   return db;
+};
+
+export const getDb = (): Database => {
+  if (!db) throw new Error("Database not initialized");
+  return db;
+};
+
+export const closeDb = () => {
+  if (db) {
+    db.close();
+    db = null;
+  }
 };

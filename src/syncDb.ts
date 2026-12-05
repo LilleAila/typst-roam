@@ -4,6 +4,7 @@ import { existsSync, readdirSync, watch } from "node:fs";
 
 import { NOTES_DIR } from "./config";
 import { runTypstQuery } from "./typst";
+import { getDb } from "./db";
 
 interface QueryResult<T> {
   func: string;
@@ -19,6 +20,15 @@ interface NoteMeta {
   lang: string;
   aliases: string[];
   tags: string[];
+}
+
+interface NoteLink {
+  func: "link";
+  dest: string;
+  body: {
+    func: "text";
+    text: string;
+  };
 }
 
 interface Note {
@@ -47,71 +57,30 @@ const prepareSqlStatements = (db: Database) => {
     "INSERT INTO note_tag (note_id, tag) VALUES (?, ?)",
   );
 
-  return [upsertNote, clearAliases, insertAlias, clearTags, insertTag] as const;
+  const clearLinks = db.prepare("DELETE FROM note_link WHERE from_note_id = ?");
+  const insertLink = db.prepare(
+    `
+      INSERT INTO note_link (from_note_id, to_note_id, link_label)
+      SELECT $from_note_id, $to_note_id, $link_label
+      WHERE EXISTS (
+        SELECT 1 FROM notes WHERE id = $to_note_id
+      )
+    `,
+  );
+
+  return [
+    upsertNote,
+    clearAliases,
+    insertAlias,
+    clearTags,
+    insertTag,
+    clearLinks,
+    insertLink,
+  ] as const;
 };
 
-export const syncDb = async (db: Database) => {
-  const entries = readdirSync(NOTES_DIR, {
-    withFileTypes: true,
-    recursive: true,
-  });
-
-  const notes: Note[] = [];
-
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    if (!entry.name.endsWith(".typ")) continue;
-    if (entry.name.startsWith("_")) continue;
-
-    const fullPath = join(entry.parentPath, entry.name);
-    const relativePath = relative(NOTES_DIR, fullPath);
-    const meta = await runTypstQuery<QueryResult<NoteMeta>>(
-      fullPath,
-      "query(<note-meta>)",
-      false,
-    );
-
-    if (meta.length != 1) continue;
-
-    notes.push({
-      filePath: relativePath,
-      meta: meta[0]!.value,
-    });
-  }
-
-  const [upsertNote, clearAliases, insertAlias, clearTags, insertTag] =
-    prepareSqlStatements(db);
-
-  db.transaction(() => {
-    for (const { meta, filePath } of notes) {
-      upsertNote.run({
-        $id: meta.id,
-        $file_path: filePath,
-        $title: meta.title,
-        $author: meta.author ?? null,
-      });
-
-      clearAliases.run(meta.id);
-      for (const alias of meta.aliases) insertAlias.run(meta.id, alias);
-      clearTags.run(meta.id);
-      for (const tag of meta.tags) insertTag.run(meta.id, tag);
-    }
-
-    db.run(
-      "CREATE TEMP TABLE IF NOT EXISTS _active_note_ids (id TEXT PRIMARY KEY)",
-    );
-    db.run("DELETE FROM _active_note_ids;");
-    const insertActiveNoteId = db.prepare(
-      "INSERT INTO _active_note_ids (id) values (?)",
-    );
-    for (const note of notes) insertActiveNoteId.run(note.meta.id);
-    db.run(
-      "DELETE FROM notes WHERE id NOT IN (SELECT id FROM _active_note_ids)",
-    );
-  })();
-};
-
-const syncNoteFile = async (db: Database, fullPath: string): Promise<void> => {
+const syncNoteFile = async (fullPath: string): Promise<void> => {
+  const db = getDb();
   const relativePath = relative(NOTES_DIR, fullPath);
   const filename = basename(fullPath);
   if (!filename.endsWith(".typ")) return;
@@ -122,16 +91,31 @@ const syncNoteFile = async (db: Database, fullPath: string): Promise<void> => {
     return;
   }
 
-  const meta = await runTypstQuery<QueryResult<NoteMeta>>(
-    fullPath,
-    "query(<note-meta>)",
-    false,
-  );
+  const [meta, rawLinks] = await Promise.all([
+    runTypstQuery<QueryResult<NoteMeta>>(fullPath, "query(<note-meta>)", false),
+    runTypstQuery<NoteLink>(
+      fullPath,
+      `query(link).filter(it => type(it.dest) == str and it.dest.starts-with("typst-note://"))`,
+      false,
+    ),
+  ]);
   if (meta.length != 1) return;
   const noteMeta = meta[0]!.value;
 
-  const [upsertNote, clearAliases, insertAlias, clearTags, insertTag] =
-    prepareSqlStatements(db);
+  const links = rawLinks.map((l) => ({
+    dest: l.dest.replace("typst-note://", ""),
+    body: l.body.text,
+  }));
+
+  const [
+    upsertNote,
+    clearAliases,
+    insertAlias,
+    clearTags,
+    insertTag,
+    clearLinks,
+    insertLink,
+  ] = prepareSqlStatements(db);
 
   db.transaction(() => {
     db.prepare("DELETE FROM notes WHERE file_path = ? AND id != ?").run(
@@ -150,16 +134,42 @@ const syncNoteFile = async (db: Database, fullPath: string): Promise<void> => {
     for (const alias of noteMeta.aliases) insertAlias.run(noteMeta.id, alias);
     clearTags.run(noteMeta.id);
     for (const tag of noteMeta.tags) insertTag.run(noteMeta.id, tag);
+
+    clearLinks.run(noteMeta.id);
+    for (const link of links)
+      insertLink.run({
+        $from_note_id: noteMeta.id,
+        $to_note_id: link.dest,
+        $link_label: link.body,
+      });
   })();
 };
 
-export const watchNotesDir = (db: Database) => {
-  watch(NOTES_DIR, { recursive: true }, (_eventType, filename) => {
+export const syncDb = async () => {
+  const entries = readdirSync(NOTES_DIR, {
+    withFileTypes: true,
+    recursive: true,
+  });
+
+  for (let i = 0; i < 2; ++i) {
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      if (!entry.name.endsWith(".typ")) continue;
+      if (entry.name.startsWith("_")) continue;
+
+      const fullPath = join(entry.parentPath, entry.name);
+      await syncNoteFile(fullPath);
+    }
+  }
+};
+
+export const watchNotesDir = () => {
+  watch(NOTES_DIR, { recursive: true }, async (_eventType, filename) => {
     if (!filename) return;
     if (!filename.endsWith(".typ")) return;
     if (filename.startsWith("_")) return;
 
     const fullPath = join(NOTES_DIR, filename);
-    syncNoteFile(db, fullPath);
+    await syncNoteFile(fullPath);
   });
 };

@@ -16,9 +16,17 @@
   let { params }: Props = $props();
   const noteId = $derived(params.id);
 
+  interface NoteLink {
+    link_id: number;
+    link_label: string;
+    note_id: string;
+    note_title: string;
+  }
+
   interface NoteMeta {
     id: string;
     vectorUrl: string;
+    pdfUrl: string;
     size: number;
     mtimeMs: number;
     birthtimeMs: number;
@@ -26,6 +34,8 @@
     refs: QueriedRef[];
     pageCount: number;
     headings: QueriedHeading[];
+    links: NoteLink[];
+    backlinks: NoteLink[];
   }
 
   interface OutlineNode {
@@ -256,6 +266,7 @@
     );
     const result = await response.json();
     meta = result as NoteMeta;
+    console.log(meta);
   }
 
   async function fetchNote(
@@ -353,7 +364,7 @@
 
         <div class="tooltip tooltip-bottom" data-tip="Export PDF">
           <a
-            href={`/api/notes/${encodeURIComponent(noteId)}/pdf`}
+            href={meta.pdfUrl}
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-soft btn-primary"><Download /> PDF</a
@@ -369,16 +380,72 @@
       </div>
     </div>
 
-    <div class="drawer-side shadow-lg">
+    <div class="drawer-side w-80 shadow-lg">
       <label for="outline" class="drawer-overlay lg:hidden"></label>
 
-      <ul class="menu bg-base-100 min-h-full w-80 p-4">
-        <li class="menu-title text-2xl text-base-content font-bold mb-2">
-          Outline
-        </li>
+      <div class="grid grid-rows-[2fr_1fr_1fr] h-full w-full">
+        <ul class="menu bg-base-100 h-full w-full p-4 overflow-y-scroll pt-0">
+          <div class="w-full">
+            <li
+              class="menu-title text-2xl text-base-content font-bold mb-2 sticky top-0 bg-base-100 z-10 pt-4"
+            >
+              Outline
+            </li>
 
-        {@render outlineBranch(outlineTree)}
-      </ul>
+            {@render outlineBranch(outlineTree)}
+          </div>
+        </ul>
+
+        <ul class="menu bg-base-100 h-full w-full p-4 overflow-y-scroll pt-0">
+          <div class="w-full">
+            <li
+              class="menu-title text-2xl text-base-content font-bold mb-2 sticky top-0 bg-base-100 z-10 pt-4"
+            >
+              Links
+            </li>
+
+            {#if meta.links?.length > 0}
+              {#each meta.links as link (link.link_id)}
+                <li>
+                  <a href="/#/note/{link.note_id}">
+                    <span>
+                      {link.note_title}
+                      <i class="text-base-content/70">({link.link_label})</i>
+                    </span>
+                  </a>
+                </li>
+              {/each}
+            {:else}
+              <li><a href="#link">No links found…</a></li>
+            {/if}
+          </div>
+        </ul>
+
+        <ul class="menu bg-base-100 h-full w-full p-4 overflow-y-scroll pt-0">
+          <div class="w-full">
+            <li
+              class="menu-title text-2xl text-base-content font-bold mb-2 sticky top-0 bg-base-100 z-10 pt-4"
+            >
+              Backlinks
+            </li>
+
+            {#if meta.backlinks?.length > 0}
+              {#each meta.backlinks as link (link.link_id)}
+                <li>
+                  <a href="/#/note/{link.note_id}">
+                    <span>
+                      {link.note_title}
+                      <i class="text-base-content/70">({link.link_label})</i>
+                    </span>
+                  </a>
+                </li>
+              {/each}
+            {:else}
+              <li><a href="#link">No backlinks found…</a></li>
+            {/if}
+          </div>
+        </ul>
+      </div>
     </div>
   </div>
 </div>
