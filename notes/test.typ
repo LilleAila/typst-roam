@@ -6,6 +6,7 @@
   date: datetime.today().display("[year]-[month]-[day]"),
   lang: "nb",
   aliases: ("foo", "bar"),
+  tags: ("abc", "def"),
 ))
 
 #set heading(numbering: "1.")

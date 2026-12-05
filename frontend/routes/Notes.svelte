@@ -36,6 +36,7 @@
     headings: QueriedHeading[];
     links: NoteLink[];
     backlinks: NoteLink[];
+    tags: string[];
   }
 
   interface OutlineNode {
@@ -233,7 +234,7 @@
         continue;
       } else if (href.startsWith(prefix)) {
         const id = href.slice(prefix.length);
-        const newHref = `/#/note/${id}`;
+        const newHref = `/#/notes/${id}`;
 
         if (anchor.hasAttribute("href")) anchor.setAttribute("href", newHref);
         if (anchor.hasAttribute("xlink:href"))
@@ -355,20 +356,31 @@
 
     <div class="drawer-content">
       <div
-        class="p-4 flex flex-row gap-12 justify-center items-center sticky top-0 bg-base-100 shadow-md z-10"
+        class="p-4 flex flex-row items-center sticky top-0 bg-base-100 shadow-md z-10"
         bind:this={headerElement}
       >
-        <span class="text-base-content/70">ID: {meta.id}</span>
+        <div class="flex-1 flex items-start gap-4">
+          <span class="text-base-content/70">ID: {meta.id}</span>
 
-        <span>{formatDateTime(new Date(meta.mtimeMs))}</span>
+          <div class="flex gap-2">
+            {#each meta.tags as tag}
+              <a
+                class="badge badge-primary badge-soft font-bold hover:bg-primary/20 transition-colors"
+                href="/#/tags/{tag}">#{tag}</a
+              >
+            {/each}
+          </div>
+        </div>
 
-        <div class="tooltip tooltip-bottom" data-tip="Export PDF">
-          <a
-            href={meta.pdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-soft btn-primary"><Download /> PDF</a
-          >
+        <div class="flex items-end gap-4">
+          <div class="tooltip tooltip-bottom" data-tip="Export PDF">
+            <a
+              href={meta.pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-soft btn-primary"><Download /> PDF</a
+            >
+          </div>
         </div>
       </div>
 
@@ -407,7 +419,7 @@
             {#if meta.links?.length > 0}
               {#each meta.links as link (link.link_id)}
                 <li>
-                  <a href="/#/note/{link.note_id}">
+                  <a href="/#/notes/{link.note_id}">
                     <span>
                       {link.note_title}
                       <i class="text-base-content/70">({link.link_label})</i>
@@ -432,7 +444,7 @@
             {#if meta.backlinks?.length > 0}
               {#each meta.backlinks as link (link.link_id)}
                 <li>
-                  <a href="/#/note/{link.note_id}">
+                  <a href="/#/notes/{link.note_id}">
                     <span>
                       {link.note_title}
                       <i class="text-base-content/70">({link.link_label})</i>

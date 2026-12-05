@@ -198,6 +198,13 @@ export const typstRoutes: Record<string, RouteHandler> = {
       )
       .all(id);
 
+    const tags = db
+      .query<{ tag: string }, string>(
+        "SELECT tag FROM note_tag WHERE note_id = ?",
+      )
+      .all(id)
+      .map((t) => t.tag);
+
     return Response.json({
       id,
       vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector?preview=${preview}`,
@@ -211,6 +218,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
       headings,
       links,
       backlinks,
+      tags,
     });
   },
 

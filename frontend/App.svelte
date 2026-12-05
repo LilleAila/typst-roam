@@ -1,13 +1,15 @@
 <script lang="ts">
   import Router from "svelte-spa-router";
 
-  import Note from "./routes/Note.svelte";
-  import Index from "./routes/Index.svelte";
   import { viewConfig } from "./lib/config.svelte.ts";
+  import Index from "./routes/Index.svelte";
+  import Notes from "./routes/Notes.svelte";
+  import Tags from "./routes/Tags.svelte";
 
   const routes = {
     "/": Index,
-    "/note/:id": Note,
+    "/notes/:id": Notes,
+    "/tags/:id": Tags,
   };
 </script>
 
