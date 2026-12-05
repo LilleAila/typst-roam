@@ -2,6 +2,15 @@
 
 This is an attempt at creating zettelkasten a workflow similar to [org-roam](https://github.com/org-roam/org-roam) and [org-roam-ui](https://github.com/org-roam/org-roam-ui) using typst as the markup language, independent of the text editor.
 
+## Development
+
+```sh
+direnv allow # or nix develop
+bun install
+bun dev:frontend # start frontend
+bun dev:backend # start backend
+```
+
 ## Roadmap
 
 - [x] ~~implement tinymist LSP client bun backend~~ implement [typst-ts](https://myriad-dreamin.github.io/typst.ts/cookery/introduction.html)-based bun backend. (sugin `typst-ts-node-compiler` on the backend)
