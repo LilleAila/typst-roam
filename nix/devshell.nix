@@ -1,7 +1,7 @@
 { self, ... }:
 {
   perSystem =
-    { pkgs, system, ... }:
+    { pkgs, ... }:
     {
       devShells.default =
         with pkgs;
@@ -22,8 +22,8 @@
             trdsql
             sqlite
 
-            self.packages.${system}.typstWrapped
-            self.packages.${system}.tinymistWrapped
+            typst
+            tinymist
             typstyle
 
             black
