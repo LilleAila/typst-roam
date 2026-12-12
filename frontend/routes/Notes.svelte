@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import { formatDateTime } from "../lib";
   import { viewConfig, type ViewConfig } from "../lib/config.svelte.ts";
-  import { Download } from "@lucide/svelte";
+  import { Download, PencilLine } from "@lucide/svelte";
   import type {
     QueriedHeading,
     QueriedRef,
@@ -373,12 +373,24 @@
         </div>
 
         <div class="flex items-end gap-4">
+          <div class="tooltip tooltip-bottom" data-tip="Edit note">
+            <a
+              href="/#"
+              target="_blank"
+              rel="noopener noreferrer"
+              onclick={async (e) => {
+                e.preventDefault();
+                await fetch(`/api/notes/${meta.id}/edit`, { method: "POST" });
+              }}
+              class="btn btn-soft btn-primary"><PencilLine size={16} /> Edit</a
+            >
+          </div>
           <div class="tooltip tooltip-bottom" data-tip="Export PDF">
             <a
               href={meta.pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn-soft btn-primary"><Download /> PDF</a
+              class="btn btn-soft btn-primary"><Download size={16} /> PDF</a
             >
           </div>
         </div>

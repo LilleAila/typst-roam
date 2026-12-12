@@ -5,6 +5,7 @@ import { typstRoutes } from "./typst";
 import { formatError, type RouteHandler } from "./lib";
 import { initDb } from "./db";
 import { syncDb, watchNotesDir } from "./syncDb";
+import { miscRoutes } from "./misc";
 
 const rendererWasmPath = Bun.resolveSync(
   "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
@@ -25,8 +26,10 @@ const routes: Record<string, RouteHandler> = {
 
   ...eventRoutes,
   ...typstRoutes,
+  ...miscRoutes,
 };
 
+console.log(`Starting on port ${PORT}...`);
 Bun.serve({
   port: PORT,
   idleTimeout: 120,
