@@ -139,7 +139,7 @@ const HEADINGS_QUERY = `
 `;
 
 export const typstRoutes: Record<string, RouteHandler> = {
-  "GET /api/notes/:id": async (req, _server, params) => {
+  "GET /api/note/:id": async (req, _server, params) => {
     const db = getDb();
 
     const previewFlag = new URL(req.url).searchParams.get("preview");
@@ -207,8 +207,8 @@ export const typstRoutes: Record<string, RouteHandler> = {
 
     return Response.json({
       id,
-      vectorUrl: `/api/notes/${encodeURIComponent(id)}/vector?preview=${preview}`,
-      pdfUrl: `/api/notes/${encodeURIComponent(id)}/pdf`,
+      vectorUrl: `/api/note/${encodeURIComponent(id)}/vector?preview=${preview}`,
+      pdfUrl: `/api/note/${encodeURIComponent(id)}/pdf`,
       size: stat?.size ?? 0,
       mtimeMs: stat?.mtimeMs ?? 0,
       birthtimeMs: stat?.birthtimeMs ?? 0,
@@ -222,7 +222,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
     });
   },
 
-  "GET /api/notes/:id/vector": async (req, _server, params) => {
+  "GET /api/note/:id/vector": async (req, _server, params) => {
     const url = new URL(req.url);
     const previewFlag = url.searchParams.get("preview");
     const preview = previewFlag ? previewFlag.trim() == "true" : false;
@@ -257,7 +257,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
     }
   },
 
-  "GET /api/notes/:id/pdf": async (_req, _server, params) => {
+  "GET /api/note/:id/pdf": async (_req, _server, params) => {
     const id = params.id ?? "";
     const note = await getNoteFile(id);
     if (!note) return new Response(`Note not found: ${id}`, { status: 404 });

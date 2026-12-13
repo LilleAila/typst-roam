@@ -263,7 +263,7 @@
 
   async function fetchNoteMeta(id: string, view: ViewConfig) {
     const response = await fetch(
-      `/api/notes/${id}?preview=${!view.printLayout}`,
+      `/api/note/${id}?preview=${!view.printLayout}`,
     );
     const result = await response.json();
     meta = result as NoteMeta;
@@ -380,7 +380,7 @@
               rel="noopener noreferrer"
               onclick={async (e) => {
                 e.preventDefault();
-                await fetch(`/api/notes/${meta.id}/edit`, { method: "POST" });
+                await fetch(`/api/note/${meta.id}/edit`, { method: "POST" });
               }}
               class="btn btn-soft btn-primary"><PencilLine size={16} /> Edit</a
             >

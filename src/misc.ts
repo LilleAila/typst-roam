@@ -3,6 +3,22 @@ import { getDb } from "./db";
 import { getNoteFile } from "./typst";
 
 export const miscRoutes: Record<string, RouteHandler> = {
+  "GET /api/notes/recent": async (_req, _server, _params) => {
+    const db = getDb();
+    const results = db
+      .query(
+        `
+        SELECT id, title, file_path
+        FROM notes
+        ORDER BY updated_at DESC
+        LIMIT 50
+      `,
+      )
+      .all();
+
+    return Response.json(results);
+  },
+
   "GET /api/search/notes": async (req, _server, _params) => {
     const url = new URL(req.url);
 
@@ -26,7 +42,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
     return Response.json(results);
   },
 
-  "POST /api/notes/:id/edit": async (_req, _server, params) => {
+  "POST /api/note/:id/edit": async (_req, _server, params) => {
     const { id } = params;
     if (!id) return new Response("Missing note ID", { status: 400 });
 
