@@ -1,17 +1,9 @@
-import { NOTES_DIR } from "./config";
-import {
-  type QueriedPageCount,
-  type QueriedHeading,
-  type QueriedRef,
-  type QueriedTarget,
-} from "../shared/types";
-import { formatError, type RouteHandler } from "./lib";
+import { type RouteHandler } from "./lib";
 import { getDb } from "./db";
-import type { BunFile } from "bun";
 import { getNoteFile } from "./typst";
 
 export const miscRoutes: Record<string, RouteHandler> = {
-  "GET /api/search/notes": async (req, _server, params) => {
+  "GET /api/search/notes": async (req, _server, _params) => {
     const url = new URL(req.url);
 
     const query = url.searchParams.get("q") ?? "";

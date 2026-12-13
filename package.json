@@ -1,18 +1,24 @@
 {
   "name": "typst-roam",
+  "version": "0.1.0",
   "module": "index.ts",
   "type": "module",
   "private": true,
   "scripts": {
+    "postinstall": "bun2nix -o nix/_bun.nix",
     "typecheck": "bun check",
     "dev:backend": "bun src",
     "dev:frontend": "vite dev",
-    "db:shell": "sqlite3 dev.sqlite3"
+    "db:shell": "sqlite3 dev.sqlite3",
+    "build:backend": "bun build src/index.ts --target=bun --outdir=dist --external @myriaddreamin/typst-ts-node-compiler",
+    "build:frontend": "vite build",
+    "build": "bun run build:backend && bun run build:frontend",
+    "start": "bun run src"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/bun": "latest",
+    "@types/bun": "^1.4.5",
     "daisyui": "^5.8.3",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.2.0",

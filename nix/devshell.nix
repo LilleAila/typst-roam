@@ -1,4 +1,4 @@
-{ self, ... }:
+{ self, inputs, ... }:
 {
   perSystem =
     { pkgs, ... }:
@@ -12,6 +12,7 @@
             nixfmt
 
             bun
+            inputs.bun2nix.packages.${pkgs.stdenv.hostPlatform.system}.bun2nix
             typescript-language-server
             prettierd
             svelte-language-server

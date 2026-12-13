@@ -10,7 +10,9 @@
     };
 
     bun2nix = {
-      url = "github:nix-community/bun2nix";
+      # Temp until https://github.com/nix-community/bun2nix/pull/110 is merged
+      # url = "github:nix-community/bun2nix";
+      url = "github:Mic92/bun2nix/lockfile-v2-v3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
