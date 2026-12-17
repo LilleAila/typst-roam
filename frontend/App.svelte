@@ -6,6 +6,8 @@
   import Notes from "./routes/Notes.svelte";
   import Tags from "./routes/Tags.svelte";
 
+  import Search from "./components/Search.svelte";
+
   const routes = {
     "/": Index,
     "/notes/:id": Notes,
@@ -18,9 +20,7 @@
     <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
   </div>
   <div class="navbar-center">
-    <label class="input w-100">
-      <input type="search" required placeholder="Search..." />
-    </label>
+    <Search />
   </div>
   <div class="navbar-end flex flex-row gap-4 items-center">
     <label class="flex flex-row gap-2 items-center h-full cursor-pointer">
