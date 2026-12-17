@@ -73,7 +73,7 @@
       <tbody>
         <tr>
           <td><span class="badge badge-success w-full">DONE</span></td>
-          <td><span class="badge badge-error w-full">High</span></td>
+          <td><span class="badge badge-error badge-soft w-full">High</span></td>
           <td>Do something</td>
           <td class="text-right">
             <a class="btn btn-ghost" href="/#/notes/test">Test note A</a>
