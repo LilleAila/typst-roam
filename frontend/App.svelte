@@ -29,7 +29,7 @@
         class="checkbox"
         bind:checked={viewConfig.printLayout}
       />
-      <span>Print-layout</span>
+      <span>Print&nbsp;layout</span>
     </label>
 
     <select class="select w-auto" bind:value={viewConfig.colorScheme}>
