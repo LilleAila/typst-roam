@@ -40,9 +40,8 @@
 </script>
 
 <div class="p-4">
-  <div class="mb-4">
+  <!-- <div class="mb-4">
     <h2>Pinned notes</h2>
-
     <div class="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] p-4 gap-4">
       {#each Array.from({ length: 6 })}
         <div class="shadow-lg rounded-xl card">
@@ -68,7 +67,7 @@
         </div>
       {/each}
     </div>
-  </div>
+  </div> -->
 
   <div class="mb-4">
     <h2 class="mb-4">Recent Notes</h2>
@@ -95,7 +94,7 @@
     </ul>
   </div>
 
-  <div class="mb-4">
+  <!-- <div class="mb-4">
     <h2 class="mb-4">Stats</h2>
     <div class="stats rounded-xl shadow-lg">
       <div class="stat">
@@ -119,7 +118,7 @@
         <div class="stat-value">3</div>
       </div>
     </div>
-  </div>
+  </div> -->
 
   <div class="rounded-xl bg-base-100 shadow-lg mb-4">
     <h2 class="mb-4">Agenda</h2>
