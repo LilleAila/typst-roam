@@ -10,3 +10,23 @@
 ))
 
 = Hello, World!
+
+#todo("TODO")[
+  Do something
+]
+
+#todo("DONE")[
+  Do something else
+]
+
+#todo("WIP")[
+  Do another thing
+]
+
+#note[
+  This is a note
+]
+
+#task[
+  And this is a task
+]

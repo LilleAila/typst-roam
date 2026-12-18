@@ -1,3 +1,4 @@
+#import "@preview/lovelace:0.3.1": *
 #import "@preview/colorful-boxes:1.4.3": colorbox
 #import "@preview/meander:0.4.4"
 
@@ -22,8 +23,23 @@
     code-block-stroke: luma(200),
     inline-code-fill: rgb("#b31d28"),
     rule-stroke: 0.5pt + luma(180),
-    note-box: "blue",
-    task-box: "green",
+    blue-box: "blue",
+    green-box: "green",
+    yellow-box: (
+      fill: color.mix((rgb("#eab308"), 12%), (white, 88%)),
+      stroke: rgb("#ca8a04"),
+      title: rgb("#a16207"),
+    ),
+    orange-box: (
+      fill: color.mix((rgb("#f97316"), 12%), (white, 88%)),
+      stroke: rgb("#ea580c"),
+      title: rgb("#c2410c"),
+    ),
+    gray-box: (
+      fill: color.mix((rgb("#6b7280"), 12%), (white, 88%)),
+      stroke: rgb("#6b7280"),
+      title: rgb("#4b5563"),
+    ),
     raw-theme: auto,
   ),
   gruvbox-dark: (
@@ -35,15 +51,30 @@
     code-block-stroke: rgb("#504945"),
     inline-code-fill: rgb("#fe8019"),
     rule-stroke: 0.5pt + rgb("#504945"),
-    note-box: (
+    blue-box: (
       fill: color.mix((rgb("#458588"), 15%), (rgb("#282828"), 85%)),
       stroke: rgb("#458588"),
       title: rgb("#83a598"),
     ),
-    task-box: (
+    green-box: (
       fill: color.mix((rgb("#98971a"), 15%), (rgb("#282828"), 85%)),
       stroke: rgb("#98971a"),
       title: rgb("#b8bb26"),
+    ),
+    yellow-box: (
+      fill: color.mix((rgb("#d79921"), 15%), (rgb("#282828"), 85%)),
+      stroke: rgb("#d79921"),
+      title: rgb("#fabd2f"),
+    ),
+    orange-box: (
+      fill: color.mix((rgb("#d65d0e"), 15%), (rgb("#282828"), 85%)),
+      stroke: rgb("#d65d0e"),
+      title: rgb("#fe8019"),
+    ),
+    gray-box: (
+      fill: color.mix((rgb("#928374"), 15%), (rgb("#282828"), 85%)),
+      stroke: rgb("#928374"),
+      title: rgb("#a89984"),
     ),
     raw-theme: "gruvboxDark.tmTheme", // taken from https://github.com/arsmoriendy/typst-gruvy/blob/master/gruvboxDark.tmTheme
   ),
@@ -51,34 +82,150 @@
 
 #let active-theme = state("theme", themes.default)
 
+#let colorbox-block = block.with(breakable: false, above: 8pt, below: 8pt)
+
 #let note(body) = context {
   let t = active-theme.get()
-  block(breakable: false, above: 8pt, below: 8pt)[#colorbox(
+  colorbox-block(colorbox(
     title: localized-string("note"),
-    color: t.note-box,
+    color: t.blue-box,
     {
       set text(fill: t.text-fill)
       body
     },
-  )]
+  ))
 }
 
 #let task(body) = context {
   let t = active-theme.get()
-  block(breakable: false)[#colorbox(
+  colorbox-block(colorbox(
     title: localized-string("task"),
-    color: t.task-box,
+    color: t.green-box,
     {
       set text(fill: t.text-fill)
       body
     },
-  )]
+  ))
 }
 
-#let Unit(u) = [$upright(#u)$]
-#let unit(u) = [$thin Unit(#u)$]
-#let pm = sym.plus.minus
-#let ans(x) = math.underline(math.underline(x))
+#let _space-func = [ ].func()
+#let _linebreak-func = [\n].func()
+#let _seq-func = ([a] + [b]).func()
+
+#let content-to-text(it) = {
+  if type(it) == str { return it }
+  if type(it) != content { return str(it) }
+
+  let f = it.func()
+  if f == _space-func or f == _linebreak-func { return " " }
+  if it.has("text") { return it.text }
+  if f == _seq-func and it.has("children") {
+    return it.children.map(content-to-text).join()
+  }
+  if it.has("body") { return content-to-text(it.body) }
+  if it.has("child") { return content-to-text(it.child) }
+  ""
+}
+
+#let todo(state, body) = context {
+  let state = if state == none { "TODO" } else { state }
+  let t = active-theme.get()
+
+  let state-boxes = (
+    TODO: t.yellow-box,
+    WIP: t.orange-box,
+    DONE: t.gray-box,
+  )
+
+  if state not in state-boxes {
+    panic("Invalid todo state '" + str(state) + "'.")
+  }
+
+  let body-text = content-to-text(body).trim()
+
+  colorbox-block[
+    #metadata((
+      state: state,
+      body: body-text,
+    )) <todo>
+    #colorbox(
+      color: state-boxes.at(state),
+      {
+        set text(fill: t.text-fill)
+        [#text(weight: "bold", state) #body]
+      },
+    )]
+}
+
+#let _pseudocode-list = pseudocode-list.with(
+  hooks: 0.5em,
+  // booktabs: true,
+)
+#let pseudocode-list(..args) = text(
+  font: "JetBrainsMono NF",
+  _pseudocode-list(..args),
+)
+
+#let gap = [- #v(0.2em)]
+
+#let va = math.arrow
+#let ub(x) = $upright(bold(#x))$
+#let bmat(..xs) = $mat(..xs, delim: "[")$
+#let dlim(x) = $display(lim_(#x))$
+#let unit(u) = $upright(#u)$
+
+#let da = $dif a$
+#let db = $dif b$
+#let dc = $dif c$
+#let dd = $dif d$
+#let de = $dif e$
+#let df = $dif f$
+#let dg = $dif g$
+#let dh = $dif h$
+#let di = $dif i$
+#let dj = $dif j$
+#let dk = $dif k$
+#let dl = $dif l$
+#let dm = $dif m$
+#let dn = $dif n$
+#let do = $dif o$
+#let dp = $dif p$
+#let dq = $dif q$
+#let dr = $dif r$
+#let ds = $dif s$
+#let dt = $dif t$
+#let du = $dif u$
+#let dv = $dif v$
+#let dw = $dif w$
+#let dx = $dif x$
+#let dy = $dif y$
+#let dz = $dif z$
+#let dA = $dif A$
+#let dB = $dif B$
+#let dC = $dif C$
+#let dD = $dif D$
+#let dE = $dif E$
+#let dF = $dif F$
+#let dG = $dif G$
+#let dH = $dif H$
+#let dI = $dif I$
+#let dJ = $dif J$
+#let dK = $dif K$
+#let dL = $dif L$
+#let dM = $dif M$
+#let dN = $dif N$
+#let dO = $dif O$
+#let dP = $dif P$
+#let dQ = $dif Q$
+#let dR = $dif R$
+#let dS = $dif S$
+#let dT = $dif T$
+#let dU = $dif U$
+#let dV = $dif V$
+#let dW = $dif W$
+#let dX = $dif X$
+#let dY = $dif Y$
+#let dZ = $dif Z$
 
 #let note-document(meta, body) = {
   let meta-final = (

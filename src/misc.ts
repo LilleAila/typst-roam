@@ -67,4 +67,23 @@ export const miscRoutes: Record<string, RouteHandler> = {
 
     return new Response(null, { status: 204 });
   },
+
+  "GET /api/todos": async (_req, _server, _params) => {
+    const db = getDb();
+    const results = db
+      .query(
+        `
+          SELECT
+            t.id AS id,
+            t.note_id AS note_id,
+            t.state AS state,
+            t.body AS body,
+            n.title AS note_title
+          FROM todos t
+          JOIN notes n ON n.id = t.note_id
+        `,
+      )
+      .all();
+    return Response.json(results);
+  },
 };

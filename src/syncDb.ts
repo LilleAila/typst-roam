@@ -31,9 +31,11 @@ interface NoteLink {
   };
 }
 
-interface Note {
-  filePath: string;
-  meta: NoteMeta;
+type TodoState = "TODO" | "WIP" | "DONE";
+
+interface QueriedTodo {
+  state: TodoState;
+  body: string;
 }
 
 const prepareSqlStatements = (db: Database) => {
@@ -68,6 +70,12 @@ const prepareSqlStatements = (db: Database) => {
     `,
   );
 
+  const clearTodos = db.prepare("DELETE FROM todos WHERE note_id = ?");
+  const insertTodo = db.prepare(`
+    INSERT INTO todos (note_id, state, body)
+    VALUES ($note_id, $state, $body)
+  `);
+
   return [
     upsertNote,
     clearAliases,
@@ -76,6 +84,8 @@ const prepareSqlStatements = (db: Database) => {
     insertTag,
     clearLinks,
     insertLink,
+    clearTodos,
+    insertTodo,
   ] as const;
 };
 
@@ -91,13 +101,14 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
     return;
   }
 
-  const [meta, rawLinks] = await Promise.all([
+  const [meta, rawLinks, todos] = await Promise.all([
     runTypstQuery<QueryResult<NoteMeta>>(fullPath, "query(<note-meta>)", false),
     runTypstQuery<NoteLink>(
       fullPath,
       `query(link).filter(it => type(it.dest) == str and it.dest.starts-with("typst-note://"))`,
       false,
     ),
+    runTypstQuery<QueryResult<QueriedTodo>>(fullPath, `query(<todo>)`, false),
   ]);
   if (meta.length != 1) return;
   const noteMeta = meta[0]!.value;
@@ -115,6 +126,8 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
     insertTag,
     clearLinks,
     insertLink,
+    clearTodos,
+    insertTodo,
   ] = prepareSqlStatements(db);
 
   db.transaction(() => {
@@ -142,6 +155,14 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
         $to_note_id: link.dest,
         $link_label: link.body,
       });
+
+    clearTodos.run(noteMeta.id);
+    for (const todo of todos)
+      insertTodo.run({
+        $note_id: noteMeta.id,
+        $state: todo.value.state,
+        $body: todo.value.body,
+      });
   })();
 };
 
@@ -150,6 +171,8 @@ export const syncDb = async () => {
     withFileTypes: true,
     recursive: true,
   });
+
+  console.log("Starting full DB sync...");
 
   for (let i = 0; i < 2; ++i) {
     for (const entry of entries) {
@@ -161,6 +184,8 @@ export const syncDb = async () => {
       await syncNoteFile(fullPath);
     }
   }
+
+  console.log("Finished full DB sync");
 };
 
 export const watchNotesDir = () => {

@@ -33,6 +33,14 @@ CREATE TABLE IF NOT EXISTS note_link (
   FOREIGN KEY (to_note_id) REFERENCES notes(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS todos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  note_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('TODO', 'WIP', 'DONE')),
+  body TEXT NOT NULL,
+  FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_note_link_from ON note_link(from_note_id);
 CREATE INDEX IF NOT EXISTS idx_note_link_to ON note_link(to_note_id);
 CREATE INDEX IF NOT EXISTS idx_note_alias_alias ON note_alias(alias);

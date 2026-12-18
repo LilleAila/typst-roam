@@ -7,18 +7,34 @@
     file_path: string;
   }
 
+  interface Todo {
+    id: number;
+    note_id: string;
+    state: string;
+    body: string;
+    note_title: string;
+  }
+
   let notes = $state<Note[]>([]);
+  let todos = $state<Todo[]>([]);
 
   async function fetchRecents() {
     const response = await fetch("/api/notes/recent");
-    console.log(response);
+    // console.log(response);
     const result = (await response.json()) as Note[];
-    console.log(result);
+    // console.log(result);
     notes = result;
+  }
+
+  async function fetchTodos() {
+    const response = await fetch("/api/todos");
+    const result = (await response.json()) as Todo[];
+    todos = result;
   }
 
   onMount(async () => {
     await fetchRecents();
+    await fetchTodos();
   });
 </script>
 
@@ -117,39 +133,33 @@
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td><span class="badge badge-success w-full">DONE</span></td>
-          <td><span class="badge badge-error badge-soft w-full">High</span></td>
-          <td>Do something</td>
-          <td class="text-right">
-            <a class="btn btn-ghost" href="/#/notes/test">Test note A</a>
-          </td>
-          <td class="text-right">
-            <span class="text-base-content/60">No deadline</span>
-          </td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-info w-full">WIP</span></td>
-          <td><span class="badge badge-success w-full">Low</span></td>
-          <td>Do something else</td>
-          <td class="text-right">
-            <a class="btn btn-ghost" href="/#/notes/test2">Test note B</a>
-          </td>
-          <td class="text-right">
-            <span class="text-base-content/60">No deadline</span>
-          </td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-warning w-full">TODO</span></td>
-          <td><span class="badge badge-warning w-full">Medium</span></td>
-          <td>Do something else</td>
-          <td class="text-right">
-            <a class="btn btn-ghost" href="/#/notes/test2">Test note B</a>
-          </td>
-          <td class="text-right">
-            <span class="text-base-content/60">2026-12-20</span>
-          </td>
-        </tr>
+        {#each todos as todo}
+          <tr>
+            <td>
+              <span
+                class="badge w-full {todo.state == 'DONE'
+                  ? 'badge-success'
+                  : todo.state == 'WIP'
+                    ? 'badge-info'
+                    : 'badge-warning'}"
+              >
+                {todo.state}
+              </span>
+            </td>
+            <td><span class="badge badge-success w-full">Low</span></td>
+            <!-- TODO implement -->
+            <td>{todo.body}</td>
+            <td class="text-right">
+              <a class="btn btn-ghost" href="/#/notes/{todo.note_id}">
+                {todo.note_title}
+              </a>
+            </td>
+            <td class="text-right">
+              <span class="text-base-content/60">No deadline</span>
+              <!-- TODO implement -->
+            </td>
+          </tr>
+        {/each}
       </tbody>
     </table>
   </div>
