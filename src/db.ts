@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS todos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   note_id TEXT NOT NULL,
   state TEXT NOT NULL CHECK(state IN ('TODO', 'WIP', 'DONE')),
+  priority TEXT NOT NULL CHECK(priority IN ('Low', 'Medium', 'High')),
   body TEXT NOT NULL,
   FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
 );

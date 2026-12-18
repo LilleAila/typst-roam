@@ -11,15 +11,15 @@
 
 = Hello, World!
 
-#todo("TODO")[
+#todo("TODO", "High")[
   Do something
 ]
 
-#todo("DONE")[
+#todo("DONE", "Medium")[
   Do something else
 ]
 
-#todo("WIP")[
+#todo("WIP", "Low")[
   Do another thing
 ]
 

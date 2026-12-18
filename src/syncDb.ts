@@ -32,9 +32,11 @@ interface NoteLink {
 }
 
 type TodoState = "TODO" | "WIP" | "DONE";
+type TodoPriority = "Low" | "Medium" | "High";
 
 interface QueriedTodo {
   state: TodoState;
+  priority: TodoPriority;
   body: string;
 }
 
@@ -72,8 +74,8 @@ const prepareSqlStatements = (db: Database) => {
 
   const clearTodos = db.prepare("DELETE FROM todos WHERE note_id = ?");
   const insertTodo = db.prepare(`
-    INSERT INTO todos (note_id, state, body)
-    VALUES ($note_id, $state, $body)
+    INSERT INTO todos (note_id, state, priority, body)
+    VALUES ($note_id, $state, $priority, $body)
   `);
 
   return [
@@ -161,6 +163,7 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
       insertTodo.run({
         $note_id: noteMeta.id,
         $state: todo.value.state,
+        $priority: todo.value.priority,
         $body: todo.value.body,
       });
   })();

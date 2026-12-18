@@ -127,7 +127,7 @@
   ""
 }
 
-#let todo(state, body) = context {
+#let todo(state, priority, body) = context {
   let state = if state == none { "TODO" } else { state }
   let t = active-theme.get()
 
@@ -141,11 +141,16 @@
     panic("Invalid todo state '" + str(state) + "'.")
   }
 
+  if priority not in ("Low", "Medium", "High") {
+    panic("Invalid todo priority '" + str(priority) + "'")
+  }
+
   let body-text = content-to-text(body).trim()
 
   colorbox-block[
     #metadata((
       state: state,
+      priority: priority,
       body: body-text,
     )) <todo>
     #colorbox(

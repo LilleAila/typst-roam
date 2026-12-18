@@ -11,6 +11,7 @@
     id: number;
     note_id: string;
     state: string;
+    priority: string;
     body: string;
     note_title: string;
   }
@@ -146,8 +147,17 @@
                 {todo.state}
               </span>
             </td>
-            <td><span class="badge badge-success w-full">Low</span></td>
-            <!-- TODO implement -->
+            <td
+              ><span
+                class="badge {todo.priority == 'Low'
+                  ? 'badge-success'
+                  : todo.priority == 'Medium'
+                    ? 'badge-warning'
+                    : 'badge-error'} w-full"
+              >
+                {todo.priority}
+              </span>
+            </td>
             <td>{todo.body}</td>
             <td class="text-right">
               <a class="btn btn-ghost" href="/#/notes/{todo.note_id}">

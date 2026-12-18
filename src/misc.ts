@@ -95,10 +95,11 @@ export const miscRoutes: Record<string, RouteHandler> = {
       .query(
         `
           SELECT
-            t.id AS id,
-            t.note_id AS note_id,
-            t.state AS state,
-            t.body AS body,
+            t.id,
+            t.note_id,
+            t.state,
+            t.priority,
+            t.body,
             n.title AS note_title
           FROM todos t
           JOIN notes n ON n.id = t.note_id
