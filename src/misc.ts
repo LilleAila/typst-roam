@@ -8,11 +8,32 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-        SELECT id, title, file_path
-        FROM notes
-        ORDER BY updated_at DESC
-        LIMIT 50
-      `,
+          SELECT id, title, file_path
+          FROM notes
+          ORDER BY updated_at DESC
+          LIMIT 50
+        `,
+      )
+      .all();
+
+    return Response.json(results);
+  },
+
+  "GET /api/notes/orphans": async (_req, _server, _params) => {
+    const db = getDb();
+    const results = db
+      .query(
+        `
+          SELECT n.id, n.title, n.file_path
+          FROM notes n
+          WHERE NOT EXISTS (
+            SELECT 1
+            FROM note_link nl
+            WHERE nl.to_note_id = n.id
+               OR nl.from_note_id = n.id
+          )
+          ORDER BY updated_at DESC
+        `,
       )
       .all();
 

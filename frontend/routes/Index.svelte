@@ -16,14 +16,19 @@
   }
 
   let notes = $state<Note[]>([]);
+  let orphans = $state<Note[]>([]);
   let todos = $state<Todo[]>([]);
 
   async function fetchRecents() {
     const response = await fetch("/api/notes/recent");
-    // console.log(response);
     const result = (await response.json()) as Note[];
-    // console.log(result);
     notes = result;
+  }
+
+  async function fetchOrphans() {
+    const response = await fetch("/api/notes/orphans");
+    const result = (await response.json()) as Note[];
+    orphans = result;
   }
 
   async function fetchTodos() {
@@ -34,6 +39,7 @@
 
   onMount(async () => {
     await fetchRecents();
+    await fetchOrphans();
     await fetchTodos();
   });
 </script>
@@ -167,7 +173,11 @@
   <div class="mb-4">
     <h2 class="mb-4">Orphan notes</h2>
     <ul class="menu w-full bg-base-100 rounded-xl shadow-lg">
-      <li><a href="/#/notes/test2">Test note B</a></li>
+      {#each orphans as note (note.id)}
+        <li>
+          <a href="/#/notes/{note.id}"><span>{note.title}</span></a>
+        </li>
+      {/each}
     </ul>
   </div>
 </div>
