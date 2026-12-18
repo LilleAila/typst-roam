@@ -15,32 +15,27 @@
     note_title: string;
   }
 
-  let notes = $state<Note[]>([]);
+  interface Tag {
+    tag: string;
+    note_count: number;
+  }
+
+  let recents = $state<Note[]>([]);
   let orphans = $state<Note[]>([]);
   let todos = $state<Todo[]>([]);
+  let tags = $state<Tag[]>([]);
 
-  async function fetchRecents() {
-    const response = await fetch("/api/notes/recent");
-    const result = (await response.json()) as Note[];
-    notes = result;
-  }
-
-  async function fetchOrphans() {
-    const response = await fetch("/api/notes/orphans");
-    const result = (await response.json()) as Note[];
-    orphans = result;
-  }
-
-  async function fetchTodos() {
-    const response = await fetch("/api/todos");
-    const result = (await response.json()) as Todo[];
-    todos = result;
+  async function fetchList<T>(endpoint: string) {
+    const response = await fetch(endpoint);
+    const result = (await response.json()) as T[];
+    return result;
   }
 
   onMount(async () => {
-    await fetchRecents();
-    await fetchOrphans();
-    await fetchTodos();
+    recents = await fetchList<Note>("/api/notes/recent");
+    orphans = await fetchList<Note>("/api/notes/orphans");
+    todos = await fetchList<Todo>("/api/todos");
+    tags = await fetchList<Tag>("/api/tags");
   });
 </script>
 
@@ -78,7 +73,7 @@
   <div class="mb-4">
     <h2 class="mb-4">Recent Notes</h2>
     <ul class="menu w-full bg-base-100 rounded-xl shadow-lg">
-      {#each notes as note (note.id)}
+      {#each recents as note (note.id)}
         <li><a href="/#/notes/{note.id}">{note.title}</a></li>
       {/each}
     </ul>
@@ -87,16 +82,16 @@
   <div class="mb-4">
     <h2 class="mb-4">Tags</h2>
     <ul class="menu w-full rounded-xl shadow-lg">
-      <li>
-        <a href="/#/tags/abc">
-          <span class="badge badge-primary badge-soft font-bold">#abc</span> (5 notes)
-        </a>
-      </li>
-      <li>
-        <a href="/#/tags/def">
-          <span class="badge badge-primary badge-soft font-bold">#def</span> (5 notes)
-        </a>
-      </li>
+      {#each tags as tag (tag.tag)}
+        <li>
+          <a href="/#/tags/{tag.tag}">
+            <span class="badge badge-primary badge-soft font-bold"
+              >#{tag.tag}</span
+            >
+            ({tag.note_count} note{tag.note_count > 1 ? "s" : ""})
+          </a>
+        </li>
+      {/each}
     </ul>
   </div>
 

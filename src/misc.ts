@@ -107,4 +107,21 @@ export const miscRoutes: Record<string, RouteHandler> = {
       .all();
     return Response.json(results);
   },
+
+  "GET /api/tags": async (_req, _server, _params) => {
+    const db = getDb();
+    const results = db
+      .query(
+        `
+          SELECT
+            tag,
+            COUNT(*) AS note_count
+          FROM note_tag
+          GROUP BY tag
+          ORDER BY note_count DESC, tag ASC
+        `,
+      )
+      .all();
+    return Response.json(results);
+  },
 };
