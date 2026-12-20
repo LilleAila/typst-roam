@@ -1,7 +1,9 @@
 @import "tailwindcss";
 /* @plugin "daisyui"; */
 @plugin "daisyui" {
-  themes: light --default;
+  themes:
+    light --default,
+    gruvbox-dark;
 }
 
 @source ".";
@@ -20,4 +22,41 @@
   h3 {
     @apply text-xl font-semibold;
   }
+}
+
+/* NOTE: this colorscheme was partially AI generated based on the query "gruvbox dark medium" but i swapped the colors around and tweaked it */
+@plugin "daisyui/theme" {
+  name: "gruvbox-dark";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #282828;
+  --color-base-200: #1d2021;
+  --color-base-300: #3c3836;
+  --color-base-content: #ebdbb2;
+
+  --color-primary: #d3869b;
+  --color-primary-content: #1d2021;
+
+  --color-secondary: #83a598;
+  --color-secondary-content: #1d2021;
+
+  --color-accent: #fe8019;
+  --color-accent-content: #1d2021;
+
+  --color-neutral: #504945;
+  --color-neutral-content: #ebdbb2;
+
+  --color-info: #83a598;
+  --color-info-content: #1d2021;
+
+  --color-success: #b8bb26;
+  --color-success-content: #1d2021;
+
+  --color-warning: #fabd2f;
+  --color-warning-content: #1d2021;
+
+  --color-error: #fb4934;
+  --color-error-content: #1d2021;
 }

@@ -1,13 +1,15 @@
+type ColorScheme = "light" | "gruvbox-dark";
+
 export interface ViewConfig {
   printLayout: boolean;
-  colorScheme: string;
+  colorScheme: ColorScheme;
 }
 
 const STORAGE_KEY = "typst-roam:view-config";
 
 const defaultConfig: ViewConfig = {
   printLayout: false,
-  colorScheme: "default",
+  colorScheme: "light",
 };
 
 function loadConfig(): ViewConfig {
@@ -27,6 +29,12 @@ function loadConfig(): ViewConfig {
   }
 }
 
+function applyTheme(theme: ColorScheme) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  root.style.colorScheme = theme == "gruvbox-dark" ? "dark" : "light";
+}
+
 export const viewConfig = $state<ViewConfig>(loadConfig());
 
 if (typeof localStorage != "undefined") {
@@ -34,6 +42,7 @@ if (typeof localStorage != "undefined") {
     $effect(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(viewConfig));
+        applyTheme(viewConfig.colorScheme);
       } catch {}
     });
   });

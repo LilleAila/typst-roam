@@ -14,7 +14,7 @@
 }
 
 #let themes = (
-  default: (
+  light: (
     page-fill: white,
     text-fill: black,
     muted-fill: rgb("#666666"),
@@ -80,7 +80,7 @@
   ),
 )
 
-#let active-theme = state("theme", themes.default)
+#let active-theme = state("theme", themes.light)
 
 #let colorbox-block = block.with(breakable: false, above: 8pt, below: 8pt)
 
@@ -245,8 +245,8 @@
 
   let preview = sys.inputs.at("preview", default: "") == "1"
   // TODO revert default
-  let colorscheme = sys.inputs.at("colorScheme", default: "default")
-  let t = themes.at(colorscheme, default: themes.default)
+  let colorscheme = sys.inputs.at("colorScheme", default: "light")
+  let t = themes.at(colorscheme, default: themes.light)
   active-theme.update(t)
 
   set text(

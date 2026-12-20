@@ -34,7 +34,7 @@
 
     <select class="select w-auto" bind:value={viewConfig.colorScheme}>
       <option disabled>Choose a color scheme</option>
-      <option selected value="default">Default Theme</option>
+      <option selected value="light">Light Theme</option>
       <option value="gruvbox-dark">Gruvbox Dark</option>
     </select>
   </div>
