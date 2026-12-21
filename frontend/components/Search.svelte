@@ -7,6 +7,7 @@
     id: string;
     title: string;
     file_path: string;
+    tags: string[];
   }
 
   let selectedResult = $state(0);
@@ -123,13 +124,17 @@
       return;
     }
 
-    if (event.key == "ArrowDown") {
+    const key = event.key;
+    const ctrl =
+      event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+
+    if (key == "ArrowDown" || (ctrl && key == "j")) {
       event.preventDefault();
       selectedResult = (selectedResult + 1) % results.length;
-    } else if (event.key == "ArrowUp") {
+    } else if (key == "ArrowUp" || (ctrl && key == "k")) {
       event.preventDefault();
       selectedResult = (selectedResult - 1 + results.length) % results.length; // JS is weird with mod
-    } else if (event.key == "Enter") {
+    } else if (key == "Enter") {
       event.preventDefault();
       const target = results[selectedResult] ?? results[0];
       if (target) {
@@ -171,6 +176,14 @@
             onclick={openNote}
           >
             {result.title}
+
+            <div class="flex gap-2 ml-2">
+              {#each result.tags as tag}
+                <span class="badge badge-primary badge-soft font-bold">
+                  #{tag}
+                </span>
+              {/each}
+            </div>
           </a>
         </li>
       {/each}
