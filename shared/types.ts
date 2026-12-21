@@ -30,3 +30,10 @@ export interface QueriedHeading {
   x: number;
   y: number;
 }
+
+export interface Note {
+  id: string;
+  title: string;
+  file_path: string;
+  tags: string[];
+}

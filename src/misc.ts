@@ -1,6 +1,7 @@
 import { type RouteHandler } from "./lib";
 import { getDb } from "./db";
 import { getNoteFile } from "./typst";
+import type { Note } from "../shared/types";
 
 export const miscRoutes: Record<string, RouteHandler> = {
   "GET /api/notes/recent": async (_req, _server, _params) => {
@@ -8,15 +9,36 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          SELECT id, title, file_path
-          FROM notes
+          WITH
+            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
+          SELECT
+            n.id,
+            n.title,
+            n.file_path,
+            COALESCE(
+              json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+              '[]'
+            ) AS tags
+          FROM notes n
+          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          GROUP BY n.id
           ORDER BY updated_at DESC
           LIMIT 50
         `,
       )
-      .all();
+      .all() as {
+      tags: string;
+      id: string;
+      title: string;
+      file_path: string;
+    }[];
 
-    return Response.json(results);
+    const notes = results.map(({ tags, ...note }) => ({
+      ...note,
+      tags: JSON.parse(tags),
+    })) as Note[];
+
+    return Response.json(notes);
   },
 
   "GET /api/notes/orphans": async (_req, _server, _params) => {
@@ -24,20 +46,41 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          SELECT n.id, n.title, n.file_path
+          WITH
+            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
+          SELECT
+            n.id,
+            n.title,
+            n.file_path,
+            COALESCE(
+              json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+              '[]'
+            ) AS tags
           FROM notes n
+          LEFT JOIN unique_tags nt ON nt.note_id = n.id
           WHERE NOT EXISTS (
             SELECT 1
             FROM note_link nl
             WHERE nl.to_note_id = n.id
                OR nl.from_note_id = n.id
           )
+          GROUP BY n.id
           ORDER BY updated_at DESC
         `,
       )
-      .all();
+      .all() as {
+      tags: string;
+      id: string;
+      title: string;
+      file_path: string;
+    }[];
 
-    return Response.json(results);
+    const notes = results.map(({ tags, ...note }) => ({
+      ...note,
+      tags: JSON.parse(tags),
+    })) as Note[];
+
+    return Response.json(notes);
   },
 
   "GET /api/search/notes": async (req, _server, _params) => {
@@ -49,18 +92,39 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-        SELECT id, title, file_path
-        FROM notes
-        WHERE title LIKE '%' || $q || '%' COLLATE NOCASE
-        ORDER BY updated_at DESC
-        LIMIT 50
+          WITH
+            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
+          SELECT
+            n.id,
+            n.title,
+            n.file_path,
+            COALESCE(
+              json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+              '[]'
+            ) AS tags
+          FROM notes n
+          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          WHERE title LIKE '%' || $q || '%' COLLATE NOCASE
+          GROUP BY n.id
+          ORDER BY updated_at DESC
+          LIMIT 50
       `,
       )
       .all({
         $q: query,
-      });
+      }) as {
+      tags: string;
+      id: string;
+      title: string;
+      file_path: string;
+    }[];
 
-    return Response.json(results);
+    const notes = results.map(({ tags, ...note }) => ({
+      ...note,
+      tags: JSON.parse(tags),
+    })) as Note[];
+
+    return Response.json(notes);
   },
 
   "POST /api/note/:id/edit": async (_req, _server, params) => {

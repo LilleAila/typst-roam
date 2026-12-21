@@ -6,7 +6,7 @@
   date: "2026-12-12",
   lang: "nb",
   aliases: (),
-  tags: (),
+  tags: ("some-tag",),
 ))
 
 = Hello, World!
