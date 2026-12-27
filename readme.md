@@ -17,7 +17,7 @@ bun dev:backend # start backend
 - [x] auto-reload when file changes
 - [x] index note metadata and links to database
 - [x] make a frontend for this
-- [ ] add more zettel related features to frontend
+- [x] add more zettel related features to frontend
 - [x] vim plugin to search and insert links
 - [ ] render an interactive force graph with [force-graph](https://github.com/vasturiano/force-graph) (similar to org-roam-ui or obsidian)
 - [ ] proper configuration and ensure required dirs and files exist

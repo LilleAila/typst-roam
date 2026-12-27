@@ -22,7 +22,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
           FROM notes n
           LEFT JOIN unique_tags nt ON nt.note_id = n.id
           GROUP BY n.id
-          ORDER BY updated_at DESC
+          ORDER BY n.updated_at DESC
           LIMIT 50
         `,
       )
@@ -65,7 +65,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
                OR nl.from_note_id = n.id
           )
           GROUP BY n.id
-          ORDER BY updated_at DESC
+          ORDER BY n.updated_at DESC
         `,
       )
       .all() as {
@@ -106,7 +106,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
           LEFT JOIN unique_tags nt ON nt.note_id = n.id
           WHERE title LIKE '%' || $q || '%' COLLATE NOCASE
           GROUP BY n.id
-          ORDER BY updated_at DESC
+          ORDER BY n.updated_at DESC
           LIMIT 50
       `,
       )
@@ -188,5 +188,46 @@ export const miscRoutes: Record<string, RouteHandler> = {
       )
       .all();
     return Response.json(results);
+  },
+
+  "GET /api/tags/:id/notes": async (_req, _server, params) => {
+    const { id } = params;
+    if (!id) return new Response("Missing note ID", { status: 400 });
+
+    const db = getDb();
+    const results = db
+      .query(
+        `
+          WITH
+            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
+          SELECT
+            n.id,
+            n.title,
+            n.file_path,
+            COALESCE(
+              json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+              '[]'
+            ) AS tags
+          FROM notes n
+          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          WHERE EXISTS (SELECT 1 FROM note_tag WHERE nt.note_id = n.id AND nt.tag = ?)
+          GROUP BY n.id
+          ORDER BY n.updated_at DESC
+          LIMIT 50
+        `,
+      )
+      .all(id) as {
+      tags: string;
+      id: string;
+      title: string;
+      file_path: string;
+    }[];
+
+    const notes = results.map(({ tags, ...note }) => ({
+      ...note,
+      tags: JSON.parse(tags),
+    })) as Note[];
+
+    return Response.json(notes);
   },
 };

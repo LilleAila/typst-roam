@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Note } from "../../shared/types";
+  import NoteList from "../components/NoteList.svelte";
 
   interface Todo {
     id: number;
@@ -67,11 +68,7 @@
 
   <div class="mb-4">
     <h2 class="mb-4">Recent Notes</h2>
-    <ul class="menu w-full bg-base-100 rounded-xl shadow-lg">
-      {#each recents as note (note.id)}
-        {@render noteLink(note)}
-      {/each}
-    </ul>
+    <NoteList notes={recents} />
   </div>
 
   <div class="mb-4">
@@ -171,25 +168,6 @@
 
   <div class="mb-4">
     <h2 class="mb-4">Orphan notes</h2>
-    <ul class="menu w-full bg-base-100 rounded-xl shadow-lg">
-      {#each orphans as note (note.id)}
-        {@render noteLink(note)}
-      {/each}
-    </ul>
+    <NoteList notes={orphans} />
   </div>
 </div>
-
-{#snippet noteLink(note: Note)}
-  <li>
-    <a href="/#/notes/{note.id}">
-      {note.title}
-      <div class="flex gap-2 ml-2">
-        {#each note.tags as tag}
-          <span class="badge badge-primary badge-soft font-bold">
-            #{tag}
-          </span>
-        {/each}
-      </div>
-    </a>
-  </li>
-{/snippet}
