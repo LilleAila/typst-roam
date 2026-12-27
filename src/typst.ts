@@ -12,6 +12,35 @@ import { formatError, type RouteHandler } from "./lib";
 import { getDb } from "./db";
 import type { BunFile } from "bun";
 
+export class TypstCompileError extends Error {
+  readonly result: string;
+  readonly status: number;
+
+  constructor(result: string, status = 422) {
+    super("Typst compilation failed");
+    this.name = "TypstCompileError";
+    this.result = result;
+    this.status = status;
+  }
+}
+
+const extractTypstErrorText = (err: unknown): string => {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err == "string"
+        ? err
+        : String(err);
+
+  const lines = raw
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => !/^\s*at\s+/.test(line));
+
+  const cleaned = lines.join("\n").trim();
+  return cleaned || "Typst compilation failed";
+};
+
 export const compiler = NodeCompiler.create({
   workspace: NOTES_DIR,
 });
@@ -36,7 +65,7 @@ export const runTypstQuery = async <T>(
       "--input",
       `preview=${isPreview ? "1" : "0"}`,
     ],
-    { env },
+    { env, stdout: "pipe", stderr: "pipe" },
   );
 
   const [exitCode, stdout, stderr] = await Promise.all([
@@ -45,8 +74,9 @@ export const runTypstQuery = async <T>(
     new Response(proc.stderr).text(),
   ]);
 
-  if (exitCode != 0)
-    throw new Error(`typst eval failed (${exitCode}): ${stderr.trim()}`);
+  if (exitCode != 0) {
+    throw new TypstCompileError(stderr.trim() || "Typst query failed");
+  }
 
   return JSON.parse(stdout) as T[];
 };
@@ -151,12 +181,24 @@ export const typstRoutes: Record<string, RouteHandler> = {
     const { file, filePath } = note;
     const stat = await file.stat();
 
-    const [targets, refs, pages, headings] = await Promise.all([
-      runTypstQuery<QueriedTarget>(filePath, TARGETS_QUERY, preview),
-      runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview),
-      runTypstQuery<QueriedPageCount>(filePath, "query(<page-count>)", preview),
-      runTypstQuery<QueriedHeading>(filePath, HEADINGS_QUERY, preview),
-    ]);
+    let targets, refs, pages, headings;
+    try {
+      [targets, refs, pages, headings] = await Promise.all([
+        runTypstQuery<QueriedTarget>(filePath, TARGETS_QUERY, preview),
+        runTypstQuery<QueriedRef>(filePath, REFS_QUERY, preview),
+        runTypstQuery<QueriedPageCount>(
+          filePath,
+          "query(<page-count>)",
+          preview,
+        ),
+        runTypstQuery<QueriedHeading>(filePath, HEADINGS_QUERY, preview),
+      ]);
+    } catch (err) {
+      if (err instanceof TypstCompileError) {
+        return new Response(err.result, { status: err.status });
+      }
+      return new Response("Compile failed", { status: 500 });
+    }
 
     if (pages.length < 1)
       return new Response("Invalid document metadata", { status: 500 });
@@ -252,8 +294,16 @@ export const typstRoutes: Record<string, RouteHandler> = {
         },
       });
     } catch (err) {
-      console.error(`Failed compiling vector for ${id}.typ:`, err);
-      return new Response(formatError(err), { status: 500 });
+      const message = extractTypstErrorText(err);
+      console.error(`Failed compiling vector for ${id}.typ:`, message);
+
+      return new Response(message, {
+        status: 422,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
     }
   },
 

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { createTypstRenderer } from "@myriaddreamin/typst.ts";
+  import { AnsiUp } from "ansi_up";
   import { onMount } from "svelte";
   import { formatDateTime } from "../lib";
   import { viewConfig, type ViewConfig } from "../lib/config.svelte.ts";
-  import { Download, PencilLine } from "@lucide/svelte";
+  import { Download, PencilLine, CircleX } from "@lucide/svelte";
   import type {
     QueriedHeading,
     QueriedRef,
@@ -48,7 +49,18 @@
   let headerElement: HTMLDivElement;
   let loading = $state(true);
   let meta = $state<NoteMeta>({} as NoteMeta);
+  let compileError = $state<string | null>();
   const outlineTree = $derived(buildOutlineTree(meta.headings));
+
+  // NOTE: present only for future compatibility with highlighted errors
+  // errors don't contain ansi at the moment (idk why, a quirk with typt eval probably)
+  const ansiUp = new AnsiUp();
+  ansiUp.use_classes = true;
+
+  const compileErrorHtml = $derived.by(() => {
+    if (!compileError) return "";
+    return ansiUp.ansi_to_html(compileError);
+  });
 
   function getTargetMap(targets: QueriedTarget[]): Map<string, QueriedTarget> {
     const map = new Map<string, QueriedTarget>();
@@ -261,13 +273,26 @@
     }
   }
 
+  class NoteFetchError extends Error {}
+
   async function fetchNoteMeta(id: string, view: ViewConfig) {
     const response = await fetch(
       `/api/note/${id}?preview=${!view.printLayout}`,
     );
+
+    if (!response.ok) {
+      if (response.status == 422) {
+        const result = await response.text();
+        compileError = result;
+        // console.log(compileError);
+      }
+      throw new NoteFetchError();
+    }
+
     const result = await response.json();
     meta = result as NoteMeta;
-    console.log(meta);
+    compileError = null;
+    // console.log(meta);
   }
 
   async function fetchNote(
@@ -277,29 +302,39 @@
   ) {
     if (doLoading) loading = true;
 
-    await fetchNoteMeta(id, view);
+    try {
+      await fetchNoteMeta(id, view);
 
-    const renderer = await getRenderer();
-    const url = new URL(meta.vectorUrl, window.location.origin);
-    url.searchParams.set("colorScheme", view.colorScheme);
-    const res = await fetch(url.toString(), {
-      cache: "no-store",
-    });
-    const vectorData = new Uint8Array(await res.arrayBuffer());
-
-    const svg = await renderer.runWithSession(async (session) => {
-      renderer.manipulateData({
-        renderSession: session,
-        action: "reset",
-        data: vectorData,
+      const url = new URL(meta.vectorUrl, window.location.origin);
+      url.searchParams.set("colorScheme", view.colorScheme);
+      const response = await fetch(url.toString(), {
+        cache: "no-store",
       });
-      return renderer.renderSvg({ renderSession: session });
-    });
+      if (!response.ok) {
+        throw new NoteFetchError();
+      }
+      const vectorData = new Uint8Array(await response.arrayBuffer());
 
-    previewContainer.innerHTML = svg;
-    rewriteNoteLinks(previewContainer);
+      const renderer = await getRenderer();
+      const svg = await renderer.runWithSession(async (session) => {
+        renderer.manipulateData({
+          renderSession: session,
+          action: "reset",
+          data: vectorData,
+        });
+        return renderer.renderSvg({ renderSession: session });
+      });
 
-    loading = false;
+      previewContainer.innerHTML = svg;
+      rewriteNoteLinks(previewContainer);
+    } catch (err) {
+      if (err instanceof NoteFetchError) {
+        return;
+      }
+      throw err;
+    } finally {
+      loading = false;
+    }
   }
 
   onMount(() => {
@@ -346,7 +381,9 @@
 
 <div>
   {#if loading}
-    <div class="flex justify-center items-center h-full w-full absolute">
+    <div
+      class="flex justify-center items-center h-full w-full absolute bg-base-100 z-100"
+    >
       <span class="loading loading-spinner loading-xl"></span>
     </div>
   {/if}
@@ -354,9 +391,9 @@
   <div class="drawer lg:drawer-open">
     <input id="outline" type="checkbox" class="drawer-toggle" />
 
-    <div class="drawer-content">
+    <div class="drawer-content relative">
       <div
-        class="p-4 flex flex-row items-center sticky top-0 bg-base-100 shadow-md z-10"
+        class="p-4 flex flex-row items-start sticky top-0 bg-base-100 shadow-md z-10"
         bind:this={headerElement}
       >
         <div class="flex-1 flex items-start gap-4">
@@ -395,6 +432,22 @@
           </div>
         </div>
       </div>
+
+      {#if compileError}
+        <div class="w-full absolute p-10 flex">
+          <div
+            class="w-full h-full bg-base-200/85 backdrop-blur-sm rounded-box p-4 border-2 border-error"
+          >
+            <h2 class="mb-4 text-error gap-2">
+              <CircleX class="inline size-[1em] align-[-0.14em] mr-0.5" />
+              <span>Typst compilation failed!</span>
+            </h2>
+
+            <pre
+              class="whitespace-pre-wrap wrap-break-word font-mono leading-none">{@html compileErrorHtml}</pre>
+          </div>
+        </div>
+      {/if}
 
       <div class="flex justify-center" class:hidden={loading}>
         <div

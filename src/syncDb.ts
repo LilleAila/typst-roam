@@ -3,7 +3,7 @@ import { join, relative, basename } from "node:path";
 import { existsSync, readdirSync, watch } from "node:fs";
 
 import { NOTES_DIR } from "./config";
-import { runTypstQuery } from "./typst";
+import { runTypstQuery, TypstCompileError } from "./typst";
 import { getDb } from "./db";
 
 interface QueryResult<T> {
@@ -103,15 +103,27 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
     return;
   }
 
-  const [meta, rawLinks, todos] = await Promise.all([
-    runTypstQuery<QueryResult<NoteMeta>>(fullPath, "query(<note-meta>)", false),
-    runTypstQuery<NoteLink>(
-      fullPath,
-      `query(link).filter(it => type(it.dest) == str and it.dest.starts-with("typst-note://"))`,
-      false,
-    ),
-    runTypstQuery<QueryResult<QueriedTodo>>(fullPath, `query(<todo>)`, false),
-  ]);
+  let meta, rawLinks, todos;
+  try {
+    [meta, rawLinks, todos] = await Promise.all([
+      runTypstQuery<QueryResult<NoteMeta>>(
+        fullPath,
+        "query(<note-meta>)",
+        false,
+      ),
+      runTypstQuery<NoteLink>(
+        fullPath,
+        `query(link).filter(it => type(it.dest) == str and it.dest.starts-with("typst-note://"))`,
+        false,
+      ),
+      runTypstQuery<QueryResult<QueriedTodo>>(fullPath, `query(<todo>)`, false),
+    ]);
+  } catch (err) {
+    if (err instanceof TypstCompileError) {
+      return;
+    }
+    throw err;
+  }
   if (meta.length != 1) return;
   const noteMeta = meta[0]!.value;
 
