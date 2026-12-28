@@ -9,8 +9,6 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          WITH
-            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
           SELECT
             n.id,
             n.title,
@@ -20,7 +18,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
               '[]'
             ) AS tags
           FROM notes n
-          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          LEFT JOIN note_tag nt ON nt.note_id = n.id
           GROUP BY n.id
           ORDER BY n.updated_at DESC
           LIMIT 50
@@ -46,8 +44,6 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          WITH
-            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
           SELECT
             n.id,
             n.title,
@@ -57,7 +53,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
               '[]'
             ) AS tags
           FROM notes n
-          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          LEFT JOIN note_tag nt ON nt.note_id = n.id
           WHERE NOT EXISTS (
             SELECT 1
             FROM note_link nl
@@ -92,8 +88,6 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          WITH
-            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
           SELECT
             n.id,
             n.title,
@@ -103,7 +97,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
               '[]'
             ) AS tags
           FROM notes n
-          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          LEFT JOIN note_tag nt ON nt.note_id = n.id
           WHERE
             n.title LIKE '%' || $q || '%' COLLATE NOCASE
             OR EXISTS (
@@ -209,8 +203,6 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const results = db
       .query(
         `
-          WITH
-            unique_tags AS (SELECT DISTINCT note_id, tag FROM note_tag ORDER BY tag)
           SELECT
             n.id,
             n.title,
@@ -220,7 +212,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
               '[]'
             ) AS tags
           FROM notes n
-          LEFT JOIN unique_tags nt ON nt.note_id = n.id
+          LEFT JOIN note_tag nt ON nt.note_id = n.id
           WHERE EXISTS (SELECT 1 FROM note_tag WHERE note_tag.note_id = n.id AND note_tag.tag = ?)
           GROUP BY n.id
           ORDER BY n.updated_at DESC
