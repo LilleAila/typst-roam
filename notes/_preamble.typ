@@ -251,6 +251,20 @@
 #let dY = $dif Y$
 #let dZ = $dif Z$
 
+#let deduplicate(xs) = {
+  let seen = ()
+  for x in xs {
+    if x not in seen {
+      seen.push(x)
+    }
+  }
+  seen
+}
+
+#let as-array(v) = {
+  if type(v) == array { v } else if v == none { () } else { (v,) }
+}
+
 #let note-document(meta, body) = context {
   let meta-final = (
     id: meta.at("id"),
@@ -258,8 +272,8 @@
     author: meta.at("author", default: none),
     date: meta.at("date", default: none),
     lang: meta.at("lang", default: "en"),
-    aliases: meta.at("aliases", default: ()),
-    tags: meta.at("tags", default: ()),
+    aliases: deduplicate(as-array(meta.at("aliases", default: ()))),
+    tags: deduplicate(as-array(meta.at("tags", default: ()))),
   )
 
   // TODO revert default
