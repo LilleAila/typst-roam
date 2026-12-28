@@ -104,7 +104,14 @@ export const miscRoutes: Record<string, RouteHandler> = {
             ) AS tags
           FROM notes n
           LEFT JOIN unique_tags nt ON nt.note_id = n.id
-          WHERE title LIKE '%' || $q || '%' COLLATE NOCASE
+          WHERE
+            n.title LIKE '%' || $q || '%' COLLATE NOCASE
+            OR EXISTS (
+              SELECT 1
+              FROM note_alias na
+              WHERE na.note_id = n.id
+              AND na.alias LIKE '%' || $q || '%' COLLATE NOCASE
+            )
           GROUP BY n.id
           ORDER BY n.updated_at DESC
           LIMIT 50

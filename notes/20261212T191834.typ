@@ -5,7 +5,7 @@
   author: "Olai Solsvik",
   date: "2026-12-12",
   lang: "en",
-  aliases: (),
+  aliases: ("abc", "def"),
   tags: ("some-tag",),
 ))
 
