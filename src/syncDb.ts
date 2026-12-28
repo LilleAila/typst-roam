@@ -37,6 +37,7 @@ type TodoPriority = "Low" | "Medium" | "High";
 interface QueriedTodo {
   state: TodoState;
   priority: TodoPriority;
+  deadline: string;
   body: string;
 }
 
@@ -74,8 +75,8 @@ const prepareSqlStatements = (db: Database) => {
 
   const clearTodos = db.prepare("DELETE FROM todos WHERE note_id = ?");
   const insertTodo = db.prepare(`
-    INSERT INTO todos (note_id, state, priority, body)
-    VALUES ($note_id, $state, $priority, $body)
+    INSERT INTO todos (note_id, state, priority, deadline, body)
+    VALUES ($note_id, $state, $priority, $deadline, $body)
   `);
 
   return [
@@ -176,6 +177,7 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
         $note_id: noteMeta.id,
         $state: todo.value.state,
         $priority: todo.value.priority,
+        $deadline: todo.value.deadline,
         $body: todo.value.body,
       });
   })();

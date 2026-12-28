@@ -10,15 +10,19 @@
   const tagId = $derived(params.id);
   let notes = $state<Note[]>([]);
 
-  async function fetchTagNotes() {
-    const response = await fetch(`/api/tags/${tagId}/notes`);
+  async function fetchTagNotes(id: string) {
+    const response = await fetch(`/api/tags/${id}/notes`);
     const result = (await response.json()) as Note[];
     console.log(response, result);
     notes = result;
   }
 
   onMount(async () => {
-    await fetchTagNotes();
+    await fetchTagNotes(tagId);
+  });
+
+  $effect(() => {
+    fetchTagNotes(tagId);
   });
 </script>
 

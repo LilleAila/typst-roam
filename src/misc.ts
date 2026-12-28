@@ -142,13 +142,16 @@ export const miscRoutes: Record<string, RouteHandler> = {
     if (!file) return new Response(`Note not found: ${id}`, { status: 404 });
 
     // FIXME: don't hard-code zsh
+    // const nvim = Bun.which("nvim");
     const proc = Bun.spawn(
       [
         "ghostty",
         "-e",
-        "zsh",
-        "-lc",
-        `nvim ${JSON.stringify(file.filePath)}; zsh`,
+        // "zsh",
+        // "-lc",
+        // `nvim ${JSON.stringify(file.filePath)}; zsh`,
+        "nvim",
+        file.filePath,
       ],
       {
         detached: true,
@@ -170,6 +173,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             t.note_id,
             t.state,
             t.priority,
+            t.deadline,
             t.body,
             n.title AS note_title
           FROM todos t
@@ -217,7 +221,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             ) AS tags
           FROM notes n
           LEFT JOIN unique_tags nt ON nt.note_id = n.id
-          WHERE EXISTS (SELECT 1 FROM note_tag WHERE nt.note_id = n.id AND nt.tag = ?)
+          WHERE EXISTS (SELECT 1 FROM note_tag WHERE note_tag.note_id = n.id AND note_tag.tag = ?)
           GROUP BY n.id
           ORDER BY n.updated_at DESC
           LIMIT 50

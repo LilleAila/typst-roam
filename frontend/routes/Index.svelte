@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import type { Note } from "../../shared/types";
   import NoteList from "../components/NoteList.svelte";
+  import { formatDateTime } from "../lib";
 
   interface Todo {
     id: number;
@@ -9,6 +10,7 @@
     state: string;
     priority: string;
     body: string;
+    deadline: string | null;
     note_title: string;
   }
 
@@ -33,6 +35,8 @@
     orphans = await fetchList<Note>("/api/notes/orphans");
     todos = await fetchList<Todo>("/api/todos");
     tags = await fetchList<Tag>("/api/tags");
+
+    console.log(todos);
   });
 </script>
 
@@ -157,8 +161,13 @@
               </a>
             </td>
             <td class="text-right">
-              <span class="text-base-content/60">No deadline</span>
-              <!-- TODO implement -->
+              {#if todo.deadline}
+                <span class="underline italic">
+                  {formatDateTime(new Date(todo.deadline!), true)}
+                </span>
+              {:else}
+                <span class="text-base-content/60">No deadline</span>
+              {/if}
             </td>
           </tr>
         {/each}

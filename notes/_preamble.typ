@@ -1,6 +1,7 @@
 #import "@preview/lovelace:0.3.1": *
 #import "@preview/colorful-boxes:1.4.3": colorbox
 #import "@preview/meander:0.4.4"
+#import "@preview/datehog:0.1.1": parse as parse-date, to-iso, to-typst-datetime
 
 #let strings = (
   en: (note: "Note", task: "Task", preview: "Preview"),
@@ -146,10 +147,44 @@
   ""
 }
 
-#let todo(state, priority, body) = context {
-  let state = if state == none { "TODO" } else { state }
-  let t = active-theme.get()
+#let unpack-meta-and-body(args, keys, defaults: (:), max-pos: none) = {
+  let pos = args.pos()
+  let named = args.named()
 
+  let has-body = "body" in named
+  if pos.len() == 0 and not has-body {
+    panic("Expected a body argument.")
+  }
+
+  let body = if has-body { named.at("body") } else { pos.last() }
+  let meta-pos = if has-body { pos } else { pos.slice(0, pos.len() - 1) }
+
+  let limit = if max-pos == none { keys.len() } else { max-pos }
+  if meta-pos.len() > limit {
+    panic("Too many positional arguments.")
+  }
+
+  let out = (:)
+  for (i, k) in keys.enumerate() {
+    let fallback = defaults.at(k, default: none)
+    let val = named.at(k, default: meta-pos.at(i, default: fallback))
+    out.insert(k, if val == none { fallback } else { val })
+  }
+
+  (meta: out, body: body)
+}
+
+#let todo(
+  ..args,
+) = context {
+  let (meta, body) = unpack-meta-and-body(
+    args,
+    ("state", "priority", "deadline"),
+    defaults: (state: "TODO", priority: "Medium", deadline: none),
+  )
+  let (state, priority, deadline) = meta
+
+  let t = active-theme.get()
   let state-boxes = (
     TODO: t.yellow-box,
     WIP: t.orange-box,
@@ -164,19 +199,54 @@
     panic("Invalid todo priority '" + str(priority) + "'")
   }
 
+  let deadline-iso = none
+  let deadline-label = none
+
+  if deadline != none {
+    if type(deadline) != str {
+      panic(
+        "Deadline must be a string or none, got " + str(type(deadline)) + ".",
+      )
+    }
+
+    // let time-format = if deadline.contains(":") {
+    //   "[weekday repr:long] [year]-[month]-[day] [hour]:[minute]"
+    // } else {
+    //   "[weekday repr:long] [year]-[month]-[day]"
+    // }
+    let time-format = "[weekday repr:long] [year]-[month]-[day] [hour]:[minute]"
+
+    let deadline-moment = parse-date(deadline)
+    if deadline-moment == none {
+      panic("Could not parse deadline '" + deadline + "'.")
+    }
+
+    deadline-iso = to-iso(deadline-moment)
+    let deadline-dt = to-typst-datetime(deadline-moment)
+    deadline-label = deadline-dt.display(time-format)
+  }
+
   let body-text = content-to-text(body).trim()
 
   colorbox-block[
     #metadata((
       state: state,
       priority: priority,
+      deadline: deadline-iso,
       body: body-text,
     )) <todo>
     #colorbox(
       color: state-boxes.at(state),
       {
         set text(fill: t.text-fill)
-        [#text(weight: "bold", state) #body]
+        text(weight: "bold", state)
+        if deadline-label != none {
+          h(0.5em)
+          set text(style: "italic")
+          show: underline
+          [(#deadline-label)]
+        }
+        body
       },
     )]
 }
