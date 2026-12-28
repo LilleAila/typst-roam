@@ -335,6 +335,36 @@
   if type(v) == array { v } else if v == none { () } else { (v,) }
 }
 
+#let panic-empty-string(arr, field: none, id: none) = {
+  let where = if field != none { " in '" + field + "'" } else { "" }
+  let note = if id != none { " [note " + str(id) + "]" } else { "" }
+
+  for (i, s) in arr.enumerate() {
+    if type(s) != str {
+      let msg = (
+        "Expected string"
+          + where
+          + note
+          + " at index "
+          + str(i)
+          + ", got "
+          + repr(type(s))
+          + ": "
+          + repr(s)
+      )
+      panic(msg)
+    }
+
+    if s.trim() == "" {
+      let msg = (
+        "Empty string" + where + note + " at index " + str(i) + ": " + repr(arr)
+      )
+      panic(msg)
+    }
+  }
+  arr
+}
+
 #let note-document(meta, body) = context {
   let meta-final = (
     id: meta.at("id"),
@@ -342,8 +372,20 @@
     author: meta.at("author", default: none),
     date: meta.at("date", default: none),
     lang: meta.at("lang", default: "en"),
-    aliases: deduplicate(as-array(meta.at("aliases", default: ()))),
-    tags: deduplicate(as-array(meta.at("tags", default: ()))),
+    aliases: panic-empty-string(
+      deduplicate(as-array(meta.at(
+        "aliases",
+        default: (),
+      ))),
+      field: "aliases",
+    ),
+    tags: panic-empty-string(
+      deduplicate(as-array(meta.at(
+        "tags",
+        default: (),
+      ))),
+      field: "tags",
+    ),
   )
 
   // TODO revert default

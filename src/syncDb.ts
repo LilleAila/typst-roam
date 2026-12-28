@@ -159,12 +159,13 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
     });
 
     clearAliases.run(noteMeta.id);
-    for (const alias of noteMeta.aliases) insertAlias.run(noteMeta.id, alias);
+    for (const alias of noteMeta.aliases ?? [])
+      insertAlias.run(noteMeta.id, alias);
     clearTags.run(noteMeta.id);
-    for (const tag of noteMeta.tags) insertTag.run(noteMeta.id, tag);
+    for (const tag of noteMeta.tags ?? []) insertTag.run(noteMeta.id, tag);
 
     clearLinks.run(noteMeta.id);
-    for (const link of links)
+    for (const link of links ?? [])
       insertLink.run({
         $from_note_id: noteMeta.id,
         $to_note_id: link.dest,
@@ -172,7 +173,7 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
       });
 
     clearTodos.run(noteMeta.id);
-    for (const todo of todos)
+    for (const todo of todos ?? [])
       insertTodo.run({
         $note_id: noteMeta.id,
         $state: todo.value.state,
