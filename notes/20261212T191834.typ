@@ -4,12 +4,16 @@
   title: "abc",
   author: "Olai Solsvik",
   date: "2026-12-12",
-  lang: "nb",
+  lang: "en",
   aliases: (),
   tags: ("some-tag",),
 ))
 
 = Hello, World!
+
+#preview[
+  This should only show up in previews
+]
 
 #todo("TODO", "High")[
   Do something

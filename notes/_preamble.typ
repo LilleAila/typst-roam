@@ -3,8 +3,8 @@
 #import "@preview/meander:0.4.4"
 
 #let strings = (
-  en: (note: "Note", task: "Task"),
-  nb: (note: "Merk", task: "Oppgave"),
+  en: (note: "Note", task: "Task", preview: "Preview"),
+  nb: (note: "Merk", task: "Oppgave", preview: "Forhåndsvisning"),
 )
 
 #let localized-string(key) = context {
@@ -12,6 +12,11 @@
   let dict = strings.at(lang, default: strings.en)
   dict.at(key)
 }
+
+#let preview-state = state(
+  "preview",
+  sys.inputs.at("preview", default: "") == "1",
+)
 
 #let themes = (
   light: (
@@ -106,6 +111,20 @@
       body
     },
   ))
+}
+
+#let preview(body) = context {
+  let t = active-theme.get()
+  if preview-state.get() {
+    colorbox-block(colorbox(
+      title: localized-string("preview"),
+      color: t.gray-box,
+      {
+        set text(fill: t.text-fill)
+        body
+      },
+    ))
+  }
 }
 
 #let _space-func = [ ].func()
@@ -232,7 +251,7 @@
 #let dY = $dif Y$
 #let dZ = $dif Z$
 
-#let note-document(meta, body) = {
+#let note-document(meta, body) = context {
   let meta-final = (
     id: meta.at("id"),
     title: meta.at("title", default: "Untitled"),
@@ -243,7 +262,6 @@
     tags: meta.at("tags", default: ()),
   )
 
-  let preview = sys.inputs.at("preview", default: "") == "1"
   // TODO revert default
   let colorscheme = sys.inputs.at("colorScheme", default: "light")
   let t = themes.at(colorscheme, default: themes.light)
@@ -333,7 +351,7 @@
     ]
   ]
 
-  if preview {
+  if preview-state.get() {
     set page(
       height: auto,
       margin: 1cm,
