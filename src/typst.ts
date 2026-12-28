@@ -177,7 +177,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
 
     const id = params.id ?? "";
     const note = await getNoteFile(id);
-    if (!note) return new Response(`Note nout found: ${id}`, { status: 404 });
+    if (!note) return new Response(`Note not found: ${id}`, { status: 404 });
     const { file, filePath } = note;
     const stat = await file.stat();
 
@@ -272,7 +272,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
 
     const id = params.id ?? "";
     const note = await getNoteFile(id);
-    if (!note) return new Response(`Note nout found: ${id}`, { status: 404 });
+    if (!note) return new Response(`Note not found: ${id}`, { status: 404 });
     const { file, filePath } = note;
 
     const stat = await file.stat();
@@ -281,7 +281,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
       const vectorBytes = compiler.vector({
         mainFilePath: filePath,
         inputs: { preview: preview ? "1" : "0", colorScheme },
-      }) as unknown as Uint8Array;
+      }) as Uint8Array;
 
       return new Response(vectorBytes, {
         headers: {
@@ -295,7 +295,7 @@ export const typstRoutes: Record<string, RouteHandler> = {
       });
     } catch (err) {
       const message = extractTypstErrorText(err);
-      console.error(`Failed compiling vector for ${id}.typ:`, message);
+      // console.error(`Failed compiling vector for ${id}.typ:`, message);
 
       return new Response(message, {
         status: 422,
@@ -332,8 +332,14 @@ export const typstRoutes: Record<string, RouteHandler> = {
         },
       });
     } catch (err) {
-      console.error(`Failed compiling PDF for ${id}.typ:`, err);
-      return new Response(formatError(err), { status: 500 });
+      // console.error(`Failed compiling PDF for ${id}.typ:`, err);
+      return new Response(extractTypstErrorText(err), {
+        status: 422,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
     }
   },
 };
