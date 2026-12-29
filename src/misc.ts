@@ -135,7 +135,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
     const file = await getNoteFile(id);
     if (!file) return new Response(`Note not found: ${id}`, { status: 404 });
 
-    // FIXME: don't hard-code zsh
+    // FIXME: don't hard-code zsh and nvim
     // const nvim = Bun.which("nvim");
     const proc = Bun.spawn(
       [
@@ -232,5 +232,58 @@ export const miscRoutes: Record<string, RouteHandler> = {
     })) as Note[];
 
     return Response.json(notes);
+  },
+
+  "GET /api/graph": async (req, _server, _params) => {
+    const db = getDb();
+    const nodes = (
+      db
+        .query(
+          `
+            SELECT
+              n.id,
+              n.title,
+              n.file_path,
+              COALESCE(
+                json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+                '[]'
+              ) AS tags,
+              (SELECT COUNT(*) FROM note_link nl_in WHERE nl_in.to_note_id = n.id) AS backlinkCount
+            FROM notes n
+            LEFT JOIN note_tag nt ON nt.note_id = n.id
+            GROUP BY n.id
+          `,
+        )
+        .all() as {
+        id: string;
+        title: string;
+        file_path: string;
+        tags: string;
+        backlinkCount: number;
+      }[]
+    ).map(({ tags, ...row }) => ({
+      ...row,
+      tags: JSON.parse(tags) as string[],
+    }));
+
+    const links = db
+      .query(
+        `
+      SELECT
+        id,
+        from_note_id AS source,
+        to_note_id AS target,
+        link_label AS label
+      FROM note_link;
+    `,
+      )
+      .all() as {
+      id: string;
+      from_note_id: string;
+      to_note_id: string;
+      link_label: string;
+    }[];
+
+    return Response.json({ nodes, links });
   },
 };

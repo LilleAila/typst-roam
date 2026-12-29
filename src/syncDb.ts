@@ -41,6 +41,47 @@ interface QueriedTodo {
   body: string;
 }
 
+type TypstContent =
+  | string
+  | null
+  | undefined
+  | TypstContent[]
+  | {
+      func?: string;
+      text?: string;
+      body?: TypstContent;
+      child?: TypstContent;
+      children?: TypstContent[];
+    };
+
+function extractTypstText(node: TypstContent): string {
+  if (node == null) return "";
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(extractTypstText).join("");
+
+  switch (node.func) {
+    case "text":
+      return node.text ?? "";
+    case "space":
+      return " ";
+    case "linebreak":
+      return "\n";
+    case "parbreak":
+      return "\n\n";
+    case "sequence":
+      return (node.children ?? []).map(extractTypstText).join("");
+    default: {
+      // Handles wrappers like `strong`, `emph`, `box`, `link`, etc.
+      if (node.body !== undefined) return extractTypstText(node.body);
+      if (node.child !== undefined) return extractTypstText(node.child);
+      if (Array.isArray(node.children)) {
+        return node.children.map(extractTypstText).join("");
+      }
+      return node.text ?? "";
+    }
+  }
+}
+
 const prepareSqlStatements = (db: Database) => {
   const upsertNote = db.prepare(`
     INSERT INTO notes (id, file_path, title, author, created_at, updated_at)
@@ -130,8 +171,9 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
 
   const links = rawLinks.map((l) => ({
     dest: l.dest.replace("typst-note://", ""),
-    body: l.body.text,
+    body: extractTypstText(l.body).trim(),
   }));
+  console.log(links);
 
   const [
     upsertNote,

@@ -7,11 +7,13 @@
   import Tags from "./routes/Tags.svelte";
 
   import Search from "./components/Search.svelte";
+  import Graph from "./routes/Graph.svelte";
 
   const routes = {
     "/": Index,
     "/notes/:id": Notes,
     "/tags/:id": Tags,
+    "/graph": Graph,
   };
 </script>
 
