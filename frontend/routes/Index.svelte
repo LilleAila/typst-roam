@@ -3,6 +3,8 @@
   import type { Note } from "../../shared/types";
   import NoteList from "../components/NoteList.svelte";
   import { formatDateTime } from "../lib";
+  import NotesGraph from "../components/NotesGraph.svelte";
+  import { GraphStar } from "@lucide/svelte";
 
   interface Todo {
     id: number;
@@ -178,5 +180,15 @@
   <div class="mb-4">
     <h2 class="mb-4">Orphan notes</h2>
     <NoteList notes={orphans} />
+  </div>
+
+  <div class="w-full h-160 p-4 border-4 border-base-300 rounded-xl relative">
+    <NotesGraph />
+
+    <div class="absolute top-2 right-2 z-10">
+      <div class="tooltip tooltip-left" data-tip="Fullscreen graph">
+        <a href="/#/graph" class="btn btn-ghost btn-square"><GraphStar /></a>
+      </div>
+    </div>
   </div>
 </div>

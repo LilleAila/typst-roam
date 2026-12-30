@@ -8,6 +8,7 @@
 
   import Search from "./components/Search.svelte";
   import Graph from "./routes/Graph.svelte";
+  import { GraphStar } from "@lucide/svelte";
 
   const routes = {
     "/": Index,
@@ -18,8 +19,16 @@
 </script>
 
 <div class="navbar bg-base-100 shadow-sm p-4">
-  <div class="navbar-start">
-    <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
+  <div class="navbar-start gap-2">
+    <div class="tooltip tooltip-bottom">
+      <a class="btn btn-ghost text-xl p-4" href="/#/">Typst-roam</a>
+      <span class="tooltip-content z-100">Dashboard</span>
+    </div>
+
+    <div class="tooltip tooltip-bottom">
+      <a href="/#/graph" class="btn btn-ghost btn-square"><GraphStar /></a>
+      <span class="tooltip-content z-100">Graph view</span>
+    </div>
   </div>
   <div class="navbar-center">
     <Search />
@@ -34,7 +43,10 @@
       <span>Print&nbsp;layout</span>
     </label>
 
-    <select class="select w-auto" bind:value={viewConfig.colorScheme}>
+    <select
+      class="select w-auto cursor-pointer"
+      bind:value={viewConfig.colorScheme}
+    >
       <option disabled>Choose a color scheme</option>
       <option selected value="light">Light Theme</option>
       <option value="gruvbox-dark">Gruvbox Dark</option>

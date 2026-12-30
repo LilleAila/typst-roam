@@ -115,6 +115,25 @@
       .onNodeDragEnd((_node) => {
         graph.d3ReheatSimulation();
       });
+
+    // Resize to parent container size
+    const syncSize = () => {
+      const { clientWidth, clientHeight } = graphContainer;
+      if (clientWidth > 0 && clientHeight > 0) {
+        graph.width(clientWidth).height(clientHeight);
+      }
+    };
+    graph
+      .width(graphContainer.clientWidth || 300)
+      .height(graphContainer.clientHeight || 150);
+    const resizeObserver = new ResizeObserver(syncSize);
+    resizeObserver.observe(graphContainer);
+    syncSize();
+
+    return () => {
+      resizeObserver.disconnect();
+      graph._destructor?.();
+    };
   });
 </script>
 
