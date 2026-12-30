@@ -173,7 +173,6 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
     dest: l.dest.replace("typst-note://", ""),
     body: extractTypstText(l.body).trim(),
   }));
-  console.log(links);
 
   const [
     upsertNote,
