@@ -121,6 +121,7 @@
       {/each}
     </div>
 
+    <!-- THe one orthogonal to the grid direction is hidden, so including both is fine -->
     <div class="divider divider-horizontal"></div>
     <div class="divider divider-vertical"></div>
 
