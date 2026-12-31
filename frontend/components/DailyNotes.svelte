@@ -129,11 +129,13 @@
         Notes for {activeDate}
       </h2>
 
-      {#if dailyNotes[activeDate]}
-        <NoteList notes={dailyNotes[activeDate]!} />
-      {:else}
-        <!-- <span>No notes found..</span> -->
-      {/if}
+      <div class="text-center">
+        {#if dailyNotes[activeDate]}
+          <NoteList notes={dailyNotes[activeDate]!} />
+        {:else}
+          <span class="text-base-content/70">No notes found..</span>
+        {/if}
+      </div>
     </div>
   </div>
 </div>
