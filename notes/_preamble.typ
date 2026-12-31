@@ -372,6 +372,7 @@
     author: meta.at("author", default: none),
     date: meta.at("date", default: none),
     lang: meta.at("lang", default: "en"),
+    daily: meta.at("daily", default: false),
     aliases: panic-empty-string(
       deduplicate(as-array(meta.at(
         "aliases",

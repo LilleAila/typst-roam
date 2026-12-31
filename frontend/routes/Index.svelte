@@ -5,6 +5,7 @@
   import { formatDateTime } from "../lib";
   import NotesGraph from "../components/NotesGraph.svelte";
   import { GraphStar } from "@lucide/svelte";
+  import DailyNotes from "../components/DailyNotes.svelte";
 
   interface Todo {
     id: number;
@@ -38,7 +39,7 @@
     todos = await fetchList<Todo>("/api/todos");
     tags = await fetchList<Tag>("/api/tags");
 
-    console.log(todos);
+    // console.log(todos);
   });
 </script>
 
@@ -74,7 +75,9 @@
 
   <div class="mb-4">
     <h2 class="mb-4">Recent Notes</h2>
-    <NoteList notes={recents} />
+    <div class="w-full rounded-xl shadow-lg">
+      <NoteList notes={recents} />
+    </div>
   </div>
 
   <div class="mb-4">
@@ -178,8 +181,15 @@
   </div>
 
   <div class="mb-4">
+    <h2 class="mb-4">Daily notes</h2>
+    <DailyNotes />
+  </div>
+
+  <div class="mb-4">
     <h2 class="mb-4">Orphan notes</h2>
-    <NoteList notes={orphans} />
+    <div class="w-full rounded-xl shadow-lg">
+      <NoteList notes={orphans} />
+    </div>
   </div>
 
   <div class="w-full h-160 p-4 border-4 border-base-300 rounded-xl relative">

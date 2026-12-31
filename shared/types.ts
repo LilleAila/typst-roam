@@ -35,5 +35,6 @@ export interface Note {
   id: string;
   title: string;
   file_path: string;
+  date: string | null;
   tags: string[];
 }

@@ -18,6 +18,7 @@ interface NoteMeta {
   author?: string;
   date?: string;
   lang: string;
+  daily: boolean;
   aliases: string[];
   tags: string[];
 }
@@ -84,12 +85,14 @@ function extractTypstText(node: TypstContent): string {
 
 const prepareSqlStatements = (db: Database) => {
   const upsertNote = db.prepare(`
-    INSERT INTO notes (id, file_path, title, author, created_at, updated_at)
-    VALUES ($id, $file_path, $title, $author, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    INSERT INTO notes (id, file_path, title, author, date, daily, created_at, updated_at)
+    VALUES ($id, $file_path, $title, $author, $date, $daily, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     ON CONFLICT(id) DO UPDATE SET
       file_path = excluded.file_path,
       title = excluded.title,
       author = excluded.author,
+      date = excluded.date,
+      daily = excluded.daily,
       updated_at = CURRENT_TIMESTAMP
   `);
 
@@ -197,6 +200,8 @@ const syncNoteFile = async (fullPath: string): Promise<void> => {
       $file_path: relativePath,
       $title: noteMeta.title,
       $author: noteMeta.author ?? null,
+      $date: noteMeta.date ?? null,
+      $daily: noteMeta.daily,
     });
 
     clearAliases.run(noteMeta.id);

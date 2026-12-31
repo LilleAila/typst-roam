@@ -3,6 +3,14 @@ import { getDb } from "./db";
 import { getNoteFile } from "./typst";
 import type { Note } from "../shared/types";
 
+type RawNote = Note & { tags: string };
+
+type ParsedNote<A extends RawNote> = Omit<A, "tags"> & { tags: string[] };
+const parseNote = <A extends RawNote>({ tags, ...note }: A): ParsedNote<A> => ({
+  ...note,
+  tags: JSON.parse(tags),
+});
+
 export const miscRoutes: Record<string, RouteHandler> = {
   "GET /api/notes/recent": async (_req, _server, _params) => {
     const db = getDb();
@@ -13,6 +21,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             n.id,
             n.title,
             n.file_path,
+            n.date,
             COALESCE(
               json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
               '[]'
@@ -24,19 +33,72 @@ export const miscRoutes: Record<string, RouteHandler> = {
           LIMIT 50
         `,
       )
-      .all() as {
-      tags: string;
-      id: string;
-      title: string;
-      file_path: string;
-    }[];
+      .all() as RawNote[];
 
-    const notes = results.map(({ tags, ...note }) => ({
-      ...note,
-      tags: JSON.parse(tags),
-    })) as Note[];
+    const notes = results.map(parseNote) as Note[];
 
     return Response.json(notes);
+  },
+
+  "GET /api/notes/daily": async (req, _server, _params) => {
+    const url = new URL(req.url);
+
+    const yParam = url.searchParams.get("y");
+    const mParam = url.searchParams.get("m");
+    if (!yParam || !mParam)
+      return new Response("Invalid query parameters", { status: 400 });
+
+    const y = Number(yParam);
+    const m = Number(mParam);
+    if (!Number.isInteger(y) || !Number.isInteger(m))
+      return new Response("Invalid query parameters", { status: 400 });
+    if (m < 1 || m > 12)
+      return new Response("Invalid month value", { status: 400 });
+    if (y < 0 || y > 9999)
+      return new Response("Invalid year value", { status: 400 });
+
+    const a = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-01`;
+    const nextYear = m === 12 ? y + 1 : y;
+    const nextMonth = m === 12 ? 1 : m + 1;
+    const b = `${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}-01`;
+
+    const db = getDb();
+    const results = db
+      .query(
+        `
+          SELECT
+            n.id,
+            n.title,
+            n.file_path,
+            n.date,
+            COALESCE(
+              json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
+              '[]'
+            ) AS tags
+          FROM notes n
+          LEFT JOIN note_tag nt ON nt.note_id = n.id
+          WHERE
+            n.date IS NOT NULL
+            AND daily = 1
+            AND n.date >= $a
+            AND n.date < $b
+          GROUP BY n.id
+          ORDER BY n.date DESC, n.created_at ASC
+        `,
+      )
+      .all({ $a: a, $b: b }) as RawNote[];
+
+    console.log(results);
+
+    const notesWithTags = results.map(parseNote) as Note[];
+    const notesByDate: Record<string, Note[]> = {};
+
+    for (const note of notesWithTags) {
+      if (note.date == null) continue;
+      (notesByDate[note.date] ??= []).push(note);
+    }
+
+    return Response.json(notesByDate);
   },
 
   "GET /api/notes/orphans": async (_req, _server, _params) => {
@@ -48,6 +110,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             n.id,
             n.title,
             n.file_path,
+            n.date,
             COALESCE(
               json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
               '[]'
@@ -64,17 +127,9 @@ export const miscRoutes: Record<string, RouteHandler> = {
           ORDER BY n.updated_at DESC
         `,
       )
-      .all() as {
-      tags: string;
-      id: string;
-      title: string;
-      file_path: string;
-    }[];
+      .all() as RawNote[];
 
-    const notes = results.map(({ tags, ...note }) => ({
-      ...note,
-      tags: JSON.parse(tags),
-    })) as Note[];
+    const notes = results.map(parseNote) as Note[];
 
     return Response.json(notes);
   },
@@ -92,6 +147,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             n.id,
             n.title,
             n.file_path,
+            n.date,
             COALESCE(
               json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
               '[]'
@@ -113,17 +169,9 @@ export const miscRoutes: Record<string, RouteHandler> = {
       )
       .all({
         $q: query,
-      }) as {
-      tags: string;
-      id: string;
-      title: string;
-      file_path: string;
-    }[];
+      }) as RawNote[];
 
-    const notes = results.map(({ tags, ...note }) => ({
-      ...note,
-      tags: JSON.parse(tags),
-    })) as Note[];
+    const notes = results.map(parseNote) as Note[];
 
     return Response.json(notes);
   },
@@ -207,6 +255,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
             n.id,
             n.title,
             n.file_path,
+            n.date,
             COALESCE(
               json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
               '[]'
@@ -219,17 +268,9 @@ export const miscRoutes: Record<string, RouteHandler> = {
           LIMIT 50
         `,
       )
-      .all(id) as {
-      tags: string;
-      id: string;
-      title: string;
-      file_path: string;
-    }[];
+      .all(id) as RawNote[];
 
-    const notes = results.map(({ tags, ...note }) => ({
-      ...note,
-      tags: JSON.parse(tags),
-    })) as Note[];
+    const notes = results.map(parseNote) as Note[];
 
     return Response.json(notes);
   },
@@ -244,6 +285,7 @@ export const miscRoutes: Record<string, RouteHandler> = {
               n.id,
               n.title,
               n.file_path,
+              n.date,
               COALESCE(
                 json_group_array(nt.tag) FILTER (WHERE nt.tag IS NOT NULL),
                 '[]'
@@ -254,17 +296,8 @@ export const miscRoutes: Record<string, RouteHandler> = {
             GROUP BY n.id
           `,
         )
-        .all() as {
-        id: string;
-        title: string;
-        file_path: string;
-        tags: string;
-        backlinkCount: number;
-      }[]
-    ).map(({ tags, ...row }) => ({
-      ...row,
-      tags: JSON.parse(tags) as string[],
-    }));
+        .all() as (RawNote & { backlinkCount: number })[]
+    ).map(parseNote) as unknown as Note & { backlinkCount: number }[];
 
     const links = db
       .query(

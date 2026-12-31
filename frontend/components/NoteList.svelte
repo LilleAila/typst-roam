@@ -7,7 +7,7 @@
   let { notes }: Props = $props();
 </script>
 
-<ul class="menu w-full bg-base-100 rounded-xl shadow-lg">
+<ul class="menu w-full">
   {#each notes as note (note.id)}
     <li>
       <a href="/#/notes/{note.id}">

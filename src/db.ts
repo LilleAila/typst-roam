@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS notes (
   file_path TEXT NOT NULL UNIQUE,
   title TEXT NOT NULL,
   author TEXT,
+  date TEXT,
+  daily INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -47,6 +49,7 @@ CREATE INDEX IF NOT EXISTS idx_note_link_from ON note_link(from_note_id);
 CREATE INDEX IF NOT EXISTS idx_note_link_to ON note_link(to_note_id);
 CREATE INDEX IF NOT EXISTS idx_note_alias_alias ON note_alias(alias);
 CREATE INDEX IF NOT EXISTS idx_note_tag_tag ON note_tag(tag);
+CREATE INDEX IF NOT EXISTS idx_note_daily_date ON notes(daily, date DESC, created_at ASC);
 `;
 
 let db: Database | null = null;

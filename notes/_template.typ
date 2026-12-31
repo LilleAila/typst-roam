@@ -4,6 +4,7 @@
   title: "",
   author: "Olai Solsvik",
   date: "{date}",
+  daily: false,
   lang: "nb",
   aliases: (),
   tags: (),
